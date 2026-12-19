@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import Icon from "@pw/components/Icon.vue";
+import AgentMark from "@pw/components/AgentMark.vue";
+import Nav from "../parts/Nav.vue";
+import Conn from "../parts/Conn.vue";
+defineProps<{ s: string }>();
+</script>
+<template>
+  <div class="top">
+    <div class="grow"><div class="ttl">Genel bakış</div><div class="sub">MacBook Pro · 7 proje</div></div>
+    <Conn :via="s === 'home-tail' ? 'tail' : 'lan'" />
+    <button type="button" data-h="btn" data-quiet data-cut="4" style="width:40px;height:40px"><Icon name="settings" :size="19" /></button>
+  </div>
+  <div class="body">
+    <section v-if="s !== 'home-calm'" data-h="card" data-tone="claude" data-cut="6" class="pad" style="padding:8px 6px 6px">
+      <div class="lbl" style="padding:4px 8px 6px"><span style="display:flex;gap:8px;align-items:center"><span data-h="dot" data-tone="claude" data-pulse></span>Seni bekleyenler</span><b>4</b></div>
+      <div data-h="list">
+        <div class="r" data-h="row"><span class="mk"><AgentMark agent="claude" :size="15" /></span><span class="tx"><span class="nm">kuzey-api</span><span class="ln claude-t">İzin istiyor · Bash</span></span><span class="mt">2 dk</span></div>
+        <div class="r" data-h="row"><span class="mk"><AgentMark agent="codex" :size="15" /></span><span class="tx"><span class="nm">fatura-servis</span><span class="ln codex-t">Soru soruyor</span></span><span class="mt">6 dk</span></div>
+        <div class="r" data-h="row"><span class="mk"><AgentMark agent="claude" :size="15" /></span><span class="tx"><span class="nm">mobil-panel</span><span class="ln">Bitti · son sözünü oku</span></span><span class="mt">11 dk</span></div>
+        <div class="r" data-h="row"><span class="mk bad-t"><Icon name="flag" :size="16" /></span><span class="tx"><span class="nm">odeme-gecidi</span><span class="ln bad-t">CI kırmızı · test (8.3)</span></span><span class="mt">24 dk</span></div>
+      </div>
+    </section>
+    <section v-else data-h="card" data-cut="6" class="pad" style="display:flex;gap:12px;align-items:center">
+      <span class="run-t"><Icon name="check" :size="20" /></span>
+      <div><div class="strong-t" style="font-weight:600">Seni bekleyen bir şey yok</div><p class="p s" style="margin-top:2px">Bir ajan izin isteyince ya da işini bitirince burada görünür.</p></div>
+    </section>
+
+    <div class="lbl"><span>Yolda</span><b>2</b></div>
+    <section data-h="card" data-cut="6" style="padding:4px 6px">
+      <div data-h="list">
+        <div class="r" data-h="row"><span class="mk"><span data-h="dot" data-tone="claude" data-state="work" data-agent="claude"></span></span><span class="tx"><span class="nm">stok-takip</span><span class="ln">Raporda tarih filtresi</span></span><span class="mt claude-t">18:42</span></div>
+        <div class="r" data-h="row"><span class="mk"><span data-h="dot" data-tone="codex" data-state="work" data-agent="codex"></span></span><span class="tx"><span class="nm">admin-panel</span><span class="ln">Rol izinleri tablosu</span></span><span class="mt codex-t">04:10</span></div>
+      </div>
+    </section>
+
+    <div class="lbl"><span>Yakıt</span><b>3 dk önce</b></div>
+    <section data-h="card" data-cut="6" style="padding:8px 12px">
+      <div class="fuelrow"><span class="who"><AgentMark agent="claude" :size="13" />5 sa</span><span data-h="bar" data-max="100" data-v="42" data-tone="claude"></span><span class="v">%42</span></div>
+      <div class="fuelrow"><span class="who"><AgentMark agent="claude" :size="13" />Hafta</span><span data-h="bar" data-max="100" data-v="61" data-tone="claude"></span><span class="v">%61</span></div>
+      <div class="fuelrow"><span class="who"><AgentMark agent="codex" :size="13" />Hafta</span><span data-h="bar" data-max="100" data-v="18" data-tone="codex"></span><span class="v">%18</span></div>
+    </section>
+
+    <section data-h="card" data-cut="6" style="padding:2px 6px">
+      <div data-h="list">
+      <div class="r" data-h="row" style="min-height:46px"><span class="mk faint-t"><Icon name="server" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">Sunucular</span><span class="ln">3 çalışıyor · <span class="bad-t">mobil-panel düştü</span></span></span><span class="chev"><Icon name="chevron" :size="16" /></span></div>
+      <div class="r" data-h="row" style="min-height:46px"><span class="mk lap-t"><Icon name="laps" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">Turlar</span><span class="ln">5 iş · <span class="lap-t">1 çalışıyor</span> · 1 yeni sonuç</span></span><span class="chev"><Icon name="chevron" :size="16" /></span></div>
+      <div class="r" data-h="row" style="min-height:46px"><span class="mk faint-t"><Icon name="clock" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">Bugün 5 sa 40 dk</span><span class="ln">1,8 M token · ≈ 41 $</span></span><span class="chev"><Icon name="chevron" :size="16" /></span></div>
+      </div>
+    </section>
+  </div>
+  <Teleport to="#ov">
+  <div v-if="s === 'home-toast'" class="toast" data-hroot="menu" data-h="pane" data-cut="6"><span data-h="dot" data-tone="run"></span><span class="tx"><b class="strong-t">kuzey-api</b> · Bash'e bir kez izin verildi.<br><span class="hint">Mac'te iz bırakıldı.</span></span></div>
+  </Teleport>
+  <Nav on="home" />
+</template>

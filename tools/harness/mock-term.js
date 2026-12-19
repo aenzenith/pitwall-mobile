@@ -1,0 +1,48 @@
+(() => {
+  const M = window.__MOCK__; if (!M) return;
+  const { H, view } = M;
+  const scn = M.scn;
+  // scrollback of a 120-wide agent tab, as the terminal would send it
+  const R = '\x1b[0m', D = '\x1b[90m', G = '\x1b[32m', Rd = '\x1b[31m', W = '\x1b[1;97m', C = '\x1b[36m', Y = '\x1b[33m';
+  const agent = [
+    `${D}> ${R}Fatura PDF'inde KDV satırı iki kez yuvarlanıyor, tek yerde topla.`, '',
+    `${W}● ${R}Yuvarlamayı FaturaKdv::tutar() içine taşıdım. PDF artık hazır`, `  tutarı basıyor, iki yerde ayrı hesap kalmadı.`, '',
+    `${G}● ${W}Bash${R}(php artisan test --filter=FaturaKdvTest)`,
+    `${D}  ⎿  ${R}\x1b[41;30m FAIL ${R} Tests\\Feature\\FaturaKdvTest`, `     ${Rd}✗${R} kdv oranı boş gelince varsayılan oran kullanılır`, `     ${G}✓${R} kdv tutarı iki basamağa yuvarlanır`,
+    `     Tests:  ${Rd}1 failed${R}, 11 passed (0.84s)`, '',
+    `${W}● ${R}Hata FaturaKdv.php'nin 58. satırında: kdv_orani alanı boş gelince dizide o anahtar yok. Varsayılan oranı config/fatura.php'den okuyacağım.`, '',
+    `${G}● ${W}Update${R}(app/Services/FaturaKdv.php)`, `${D}  ⎿  ${R}Updated app/Services/FaturaKdv.php with ${G}3 additions${R} and ${Rd}1 removal${R}`, '',
+    `${W}● ${R}Testlerin hepsi geçti. Değişiklik tek dosyada; config'te oran yoksa %20 kullanılıyor.`, '',
+    `${D}╭${'─'.repeat(116)}╮${R}`, `${D}│ ${R}> ${' '.repeat(113)}${D}│${R}`, `${D}╰${'─'.repeat(116)}╯${R}`, `${D}  ? for shortcuts${R}`,
+  ].join('\r\n');
+  const shell = [`${C}kuzey-api${R} \x1b[35mmain ↑2${R} ${G}$${R} git status --short`, ` ${Y}M${R} app/Services/FaturaKdv.php`, ` ${Y}M${R} tests/Feature/FaturaKdvTest.php`, `${Rd}??${R} config/fatura.php`, `${C}kuzey-api${R} \x1b[35mmain ↑2${R} ${G}$${R} php artisan test --filter=Kdv`, '', `   \x1b[42;30m PASS ${R} Tests\\Feature\\FaturaKdvTest`, `${G}  ✓${R} kdv oranı boş gelince varsayılan   ${D}0.21s${R}`, `${G}  ✓${R} kdv tutarı iki basamağa yuvarlanır ${D}0.04s${R}`, '', `${D}  Tests:    ${R}${G}12 passed${R} (31 assertions)`, `${C}kuzey-api${R} \x1b[35mmain ↑2${R} ${G}$${R} `].join('\r\n');
+  const dialog = [`${D}> ${R}Tutar hesaplarını brick/money ile yap.`, '', `${W}● ${R}Önce paketi kuracağım.`, '', `\x1b[38;5;208m● ${W}Bash${R}(composer require brick/money)`, '', `${D}╭${'─'.repeat(116)}╮${R}`, `${D}│ ${W}Bash command${R}`, `${D}│ ${R}  composer require brick/money`, `${D}│ ${R}Do you want to proceed?`, `${D}│ ${C}❯ 1. Yes${R}`, `${D}│ ${R}  2. Yes, and don't ask again for composer require commands`, `${D}│ ${R}  3. No, and tell Claude what to do differently (esc)`, `${D}╰${'─'.repeat(116)}╯${R}`].join('\r\n');
+  M.size = { 11: [120, 36], 12: [120, 36], 15: [53, 20], 16: [120, 36] };
+  H['tab.watch'] = ({ tab }) => {
+    const [cols, rows] = M.size[tab] || [120, 36];
+    return { data: tab === 15 ? shell : tab === 12 ? dialog : agent, seq: 1, cols, rows, kind: 'claude', answers: false };
+  };
+  H['session.last'] = () => ({ text: 'Yuvarlama tek yere toplandı.\n\nDeğişiklik FaturaKdv.php içinde; config\'te oran yoksa %20 kullanılıyor.' });
+  // chat frames
+  const chatFrames = [
+    { type: 'user', uuid: 'u1', message: { role: 'user', content: 'Fatura listesine KDV oranı sütunu ekle, testlerini de yaz.' } },
+    { type: 'assistant', uuid: 'a1', message: { id: 'm1', content: [{ type: 'tool_use', id: 't1', name: 'Read', input: { file_path: 'resources/js/FaturaListesi.vue' } }] } },
+    { type: 'assistant', uuid: 'a2', message: { id: 'm1', content: [{ type: 'tool_use', id: 't2', name: 'Edit', input: { file_path: 'FaturaListesi.vue' } }] } },
+    { type: 'assistant', uuid: 'a3', message: { id: 'm1', content: [{ type: 'tool_use', id: 't3', name: 'Write', input: { file_path: 'tests/Feature/FaturaListesiTest.php' } }] } },
+    { type: 'assistant', uuid: 'a4', message: { id: 'm1', content: [{ type: 'tool_use', id: 't4', name: 'Bash', input: { command: 'php artisan test --filter=FaturaListesi' } }] } },
+    { type: 'user', uuid: 'u2', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't4', content: 'ok' }] } },
+    { type: 'assistant', uuid: 'a5', message: { id: 'm2', content: [{ type: 'text', text: 'KDV oranı sütunu eklendi. Oran boşsa varsayılan **%20** gösteriliyor ve sütun sıralanabiliyor.\n\nYeni testte üç durum var; `FaturaListesiTest` hepsi geçti.' }] } },
+  ];
+  const PERMS = {
+    long: { tool_name: 'Bash', input: { command: Array.from({ length: 14 }, (_, i) => `echo satir ${i + 1} ` + 'x'.repeat(80)).join('\n') + '\necho SONSATIR' } },
+    edit: { tool_name: 'Edit', input: { file_path: 'app/Fatura.php', old_string: 'ESKIMETIN', new_string: 'YENIMETIN' } },
+    multi: { tool_name: 'MultiEdit', input: { file_path: 'app/Fatura.php', edits: [{ old_string: 'BIRINCIESKI', new_string: 'BIRINCIYENI' }, { old_string: 'IKINCIESKI', new_string: 'IKINCIYENI' }] } },
+    write: { tool_name: 'Write', input: { file_path: 'app/Yeni.php', content: 'TUMICERIK' } },
+    unknown: { tool_name: 'Task', input: { prompt: 'baska is' } },
+    extra: { tool_name: 'Bash', input: { command: 'ls', env: { A: 'b' } } },
+    emptybash: { tool_name: 'Bash', input: { command: '   ' } },
+  };
+  if (scn.perm) chatFrames.push({ type: 'control_request', request_id: 'r1', request: Object.assign({ subtype: 'can_use_tool', decision_reason: 'Para hesapları için brick/money paketini kurar.' }, PERMS[scn.perm] || { tool_name: 'Bash', input: { command: 'composer require brick/money' } }) });
+  H['chat.open'] = () => ({ frames: chatFrames, seq: 5, title: 'Fatura listesi', agent: 'claude', cursor: scn.older ? 'c1' : null });
+  H['chat.older'] = () => ({ frames: [{ type: 'user', uuid: 'o1', message: { role: 'user', content: 'Önce listeyi oku.' } }], cursor: null });
+})();

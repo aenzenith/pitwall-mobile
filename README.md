@@ -1,0 +1,106 @@
+<div align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="112" height="112" alt="">
+  <h1>Pitwall for Android</h1>
+  <p>
+    <b>Follow and answer your Claude Code and Codex sessions from your phone.</b>
+  </p>
+  <p>
+    <a href="https://github.com/aenzenith/pitwall-mobile/releases/latest"><b>Download</b></a> ·
+    <a href="https://github.com/aenzenith/pitwall">Pitwall for the desktop</a> ·
+    <a href="https://pitwall-dev.app/docs/phone-app">User guide</a>
+  </p>
+  <sub>Free and open source · Android 9 or later · seven languages</sub>
+</div>
+
+<br>
+
+[Pitwall](https://github.com/aenzenith/pitwall) runs your dev servers and tells you when Claude Code
+or Codex is waiting on you. This app brings it to your phone: the projects and their servers, the
+sessions and what they wait for, the outputs, the board, the laps, fuel, today's work, the
+checkpoint, Delta and the terminals. You answer a permission or a question, reply to a finished
+session, start a server, give a card to an agent, and type into a terminal tab. Where you write, you
+can also speak: the Mac writes it down with its own speech model and puts the text in the box.
+
+The phone talks to the Pitwall on your Mac directly, over your local network or
+[Tailscale](https://tailscale.com). There is no server in between and no account. Notifications,
+if you turn them on, come through a [UnifiedPush](https://unifiedpush.org) app on the phone, such
+as ntfy: the Mac sends it an empty wake, and the phone asks the Mac itself what happened.
+
+## How it stays safe
+
+- **Paired, never discovered.** You pair the phone by scanning a QR code that Pitwall shows in
+  Settings › Phone, then compare six digits on both screens. Every connection after that is a
+  [Noise](https://noiseprotocol.org) handshake with the keys you paired, so the phone and the Mac
+  answer no one else.
+- **Every act is signed.** Anything that changes something on the Mac asks for your fingerprint,
+  face or screen lock first, and carries a signature made by a key that never leaves the phone's
+  secure hardware. The Mac checks it, and checks what this phone may do, before it acts.
+- **The Mac decides.** What a phone may do (watch, answer or manage, and whether it may watch or
+  write the terminals) is set on the Mac and changed only there. Writing into a terminal is
+  granted per tab and ends when you stop typing, after a time limit, or when the phone locks.
+- **No blind approvals.** A permission is answered only as it stands on the Mac at that moment. A
+  choice that would let an agent go on without asking again is never made from the phone.
+- **Locked by default.** The app opens locked, every time, and the key that reaches the Mac is
+  unsealed only while it is unlocked.
+- **Nothing kept.** The phone keeps the Mac's address and its own sealed keys. It keeps no copy
+  of your projects, outputs or conversations: it shows what the Mac sends while it is connected.
+  What you say is held in the Mac's memory until it is written down, then dropped.
+- **Empty wakes.** A notification's wake carries no project, event or time, so the push service
+  sees only when the phone is woken. The lock screen names a project only if you turn that on at
+  both ends, and the key that asks for it can ask for nothing else.
+
+The code both ends share (Noise setup, framing, signatures and the table of rights) is the
+`pitwall-link` crate in the Pitwall repository.
+
+## Install
+
+1. On the Mac, update Pitwall and turn on **Settings › Phone › Allow phone access**.
+2. On the phone, download the APK from the
+   [latest release](https://github.com/aenzenith/pitwall-mobile/releases/latest) and open it.
+   Android asks you to let your browser or file manager install apps the first time.
+3. Open Pitwall on the phone, tap **Pair** and scan the code that **Settings › Phone › Pair a
+   phone** shows on the Mac.
+
+The app needs a 64-bit ARM phone with Android 9 or later and a screen lock. It isn't on Google
+Play. Every release is signed with the same key, so a later version installs over the earlier one
+and keeps the pairing, and Android refuses an APK signed with any other key. The signing
+certificate's SHA-256 fingerprint is:
+
+```
+CE:BF:F8:1D:49:E8:25:7F:A3:A6:D9:F9:89:5C:86:D9:EF:F8:A1:F0:A2:EF:AF:5D:C5:CB:CB:DE:40:35:7B:EA
+```
+
+You can check a download with `apksigner verify --print-certs Pitwall-*.apk`.
+
+## Building from source
+
+The app draws with the desktop app's own interface kit and shares its link crate, so it is built
+beside a checkout of Pitwall:
+
+```sh
+git clone https://github.com/aenzenith/pitwall
+git clone https://github.com/aenzenith/pitwall-mobile
+cd pitwall && npm ci && cd ../pitwall-mobile && npm ci
+```
+
+You need Node 22 or later, Rust with the `aarch64-linux-android` target, JDK 17, and the Android
+SDK with NDK 27.2.12479018. The build scripts are written for macOS and look for these in their
+default places there; set `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` when yours are elsewhere.
+
+- **Debug build:** start the dev server with `npx vite --port 1460 --strictPort`, then run
+  `sh src-tauri/android-debug.sh`. The APK lands in
+  `src-tauri/gen/android/app/build/outputs/apk/arm64/debug/` and loads its page from the dev server.
+- **Release build:** bundle the page with `npx vite build`, then run
+  `sh src-tauri/android-release.sh`. It signs with Pitwall's own release key, which only the
+  maintainer has; change its signing step to use your own key.
+
+## Tests
+
+- `cargo test --manifest-path src-tauri/Cargo.toml`: the link, against a stand-in Mac.
+- `npx vue-tsc --noEmit`: types.
+- [`tools/harness`](tools/harness/README.md): the screens' behaviour in headless Chromium against a
+  mocked Mac.
+
+## License
+
+[MIT](LICENSE)

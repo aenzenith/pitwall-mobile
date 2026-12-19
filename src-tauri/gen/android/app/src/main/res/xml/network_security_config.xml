@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release: no cleartext traffic at all. The page is the app's own; the Mac is reached by the
+     native link over Noise, never by the web view. The debug source set allows the dev server. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
