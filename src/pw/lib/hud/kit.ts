@@ -1649,6 +1649,21 @@ void main(){
 
   /* ---------- what answers the pointer and the keys ---------- */
 
+  // The touch pointers down now (each one's target), and the one the kit took for a drag (a finger,
+  // below): nothing more of it reaches the page, nor the kit's own listeners, which come after these.
+  const fingerPtrs = new Map();
+  let mutePtr = -1;
+  addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") fingerPtrs.set(e.pointerId, e.target); }, true);
+  for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, (e) => { if (e.isTrusted) fingerPtrs.delete(e.pointerId); }, true);
+  for (const ev of ["pointermove", "pointerup", "pointercancel", "pointerover", "pointerout", "pointerenter", "pointerleave", "gotpointercapture", "lostpointercapture"]) {
+    addEventListener(ev, (e) => {
+      if (e.pointerId !== mutePtr || !e.isTrusted) return;
+      e.stopImmediatePropagation();
+      // Its lift's pointerout and pointerleave come in the same task: they are the finger's too.
+      if (ev === "pointerup" || ev === "pointercancel") { const id = mutePtr; setTimeout(() => { if (mutePtr === id) mutePtr = -1; }); }
+    }, true);
+  }
+
   function chain(n) { const out = []; for (; n && n !== document; n = n.parentElement) if (n.dataset && n.dataset.h) out.push(n); return out; }
   addEventListener("pointerover", (e) => { hover.clear(); for (const n of chain(e.target)) hover.add(n); for (const n of hover) { const it = S.get(n); if (it && it.sweep >= 1) it.sweep = 0; } dirty = 3; }, true);
   document.addEventListener("pointerleave", () => { hover.clear(); pointer.x = pointer.y = 0; dirty = 3; });
@@ -1768,18 +1783,214 @@ void main(){
     wheel.last = t;
     if (!wheel.own) return;
     e.preventDefault();
-    const box = wheel.box;
+    if (fling.on) flingStop();
     if (wheel.axis === 1) dx = 0; else if (wheel.axis === 2) dy = 0;
-    // Kept to the fraction (WebKit keeps whole pixels), so a slow trackpad's small deltas add up.
-    if (Math.abs(box.scrollTop - Math.round(wheel.y)) > 1) wheel.y = box.scrollTop;
-    if (Math.abs(box.scrollLeft - Math.round(wheel.x)) > 1) wheel.x = box.scrollLeft;
-    if (dy) { wheel.y = clamp(wheel.y + dy, 0, Math.max(0, box.scrollHeight - box.clientHeight)); box.scrollTop = wheel.y; }
-    if (dx) { wheel.x = clamp(wheel.x + dx, 0, Math.max(0, box.scrollWidth - box.clientWidth)); box.scrollLeft = wheel.x; }
+    shift(wheel.box, wheel, dx, dy);
+  }, { passive: false });
+  /** Scrolls a box the kit draws into by (dx, dy), held at `at` (its x and y) to the fraction (WebKit
+   * keeps whole pixels), so a slow trackpad's small deltas add up; a box moved by anything else
+   * meanwhile is taken where it stands. Its light is read again in this very frame. */
+  function shift(box, at, dx, dy) {
+    if (Math.abs(box.scrollTop - Math.round(at.y)) > 1) at.y = box.scrollTop;
+    if (Math.abs(box.scrollLeft - Math.round(at.x)) > 1) at.x = box.scrollLeft;
+    if (dy) { at.y = clamp(at.y + dy, 0, Math.max(0, box.scrollHeight - box.clientHeight)); box.scrollTop = at.y; }
+    if (dx) { at.x = clamp(at.x + dx, 0, Math.max(0, box.scrollWidth - box.clientWidth)); box.scrollLeft = at.x; }
     scrolled.add(box);
     touched.add(box);
     dirty = 3;
     kick();
+  }
+
+  /* ---------- a finger, followed on the page's own thread ---------- */
+
+  // A finger's drag is scrolled on a thread of its own, as the wheel's is, and the light trailed it
+  // by a frame (Chromium's touch scrolling, measured in its mobile emulation as Android's WebView
+  // runs it: 15 px at a slow drag, 40 and more in a fling). So a box the kit draws into is scrolled
+  // by the kit itself as the finger moves, and its fling after the finger lifts runs here too,
+  // frame by frame, on Android's own curve: the box and its light move in the same frame. It does
+  // what the system would have done. It takes a drag once the finger went SLOP px, short of the
+  // system's own slop, so the system never began; the drag keeps the box boxFor finds, locked to
+  // the way it began as the wheel's is; the page's pointer is told it was cancelled (as the system
+  // tells it when it scrolls) and hears nothing more of that finger; the lift is no tap, nor is a
+  // touch that stops a fling. Only while the GL draws, for one finger, in a box that has kit
+  // elements in it and doesn't snap, the way its touch-action lets a finger pan and outside a field
+  // being typed in; anything else keeps the system's scrolling. Where no touch event comes, none of
+  // it runs.
+  const SLOP = 6;
+  const finger = { id: -1, x0: 0, y0: 0, x: 0, y: 0, target: null, box: null, axis: 0, taken: false, off: false, swallow: false, at: { x: 0, y: 0 }, pts: [] };
+  /** The finger's pointer cancelled, as the system cancels it when it scrolls: a press lets go (the
+   * kit's, a hold's, a page's), its capture is released and it leaves every element it was over, up
+   * to the document, whose pointerleave puts the kit's hover light out. */
+  function fingerCancel() {
+    if (fingerPtrs.size !== 1) return;
+    const [[id, t]] = fingerPtrs;
+    fingerPtrs.delete(id);
+    const at = t && t.isConnected ? t : html;
+    for (let n = at; n && n.nodeType === 1; n = n.parentElement) { try { if (n.hasPointerCapture(id)) n.releasePointerCapture(id); } catch { /* none */ } }
+    const init = { pointerId: id, pointerType: "touch", isPrimary: true, bubbles: true, composed: true };
+    at.dispatchEvent(new PointerEvent("pointercancel", init));
+    at.dispatchEvent(new PointerEvent("pointerout", init));
+    for (let n = at; n; n = n.parentNode) n.dispatchEvent(new PointerEvent("pointerleave", { ...init, bubbles: false }));
+    mutePtr = id;
+  }
+  /** Whether a finger may pan that way from the target to its box: every touch-action on the way
+   * lets it, and the box doesn't snap. */
+  function fingerPans(target, box, down) {
+    const way = down ? /pan-(y|up|down)/ : /pan-(x|left|right)/;
+    for (let n = target && target.nodeType === 1 ? target : target && target.parentElement; n; n = n.parentElement) {
+      const cs = getComputedStyle(n), ta = cs.touchAction;
+      if (ta === "none" || (ta !== "auto" && ta !== "manipulation" && !way.test(ta))) return false;
+      if (n === box) return !cs.scrollSnapType || cs.scrollSnapType === "none";
+    }
+    return false;
+  }
+  /** The finger's speed along x (k 1) or y (k 2) as it lifted, px a second: Android's VelocityTracker
+   * (its default, a quadratic least-squares fit of the last 100 ms, at the last sample). */
+  function fingerSpeed(pts, k) {
+    const n = pts.length;
+    if (n < 2) return 0;
+    const tl = pts[n - 1][0];
+    if (n === 2) { const dt = (tl - pts[0][0]) / 1000; return dt > 0 ? (pts[1][k] - pts[0][k]) / dt : 0; }
+    let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, b0 = 0, b1 = 0, b2 = 0;
+    for (const p of pts) { const t = (p[0] - tl) / 1000, v = p[k], t2 = t * t; s0++; s1 += t; s2 += t2; s3 += t2 * t; s4 += t2 * t2; b0 += v; b1 += v * t; b2 += v * t2; }
+    const det = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s3 * s2) + s2 * (s1 * s3 - s2 * s2);
+    if (Math.abs(det) < 1e-12) { const d = s0 * s2 - s1 * s1; return Math.abs(d) < 1e-12 ? 0 : (s0 * b1 - s1 * b0) / d; }
+    return (s0 * (b1 * s4 - s3 * b2) - b0 * (s1 * s4 - s3 * s2) + s2 * (s1 * b2 - b1 * s2)) / det;
+  }
+  addEventListener("touchstart", (e) => {
+    const stopped = fling.on;
+    flingStop();
+    // A second finger: a drag taken goes on with the first; one not taken yet is the system's (a pinch).
+    if (finger.id !== -1 && e.touches.length > 1) { if (!finger.taken) finger.off = true; return; }
+    finger.id = -1; finger.taken = false; finger.off = false; finger.box = null;
+    if (e.touches.length !== 1 || !gl || lost || !host) return;
+    const p = e.touches[0], tg = e.target;
+    finger.id = p.identifier;
+    finger.x0 = finger.x = p.clientX; finger.y0 = finger.y = p.clientY;
+    finger.target = tg;
+    finger.pts.length = 0;
+    finger.pts.push([e.timeStamp, p.clientX, p.clientY]);
+    finger.swallow = stopped;
+    finger.off = tg && tg.nodeType === 1 && tg === document.activeElement && tg.matches("input, textarea, select, [contenteditable]:not([contenteditable=false])");
+  }, { passive: true });
+  addEventListener("touchmove", (e) => {
+    if (finger.id === -1 || finger.off) return;
+    let p = null;
+    for (const q of e.changedTouches) if (q.identifier === finger.id) { p = q; break; }
+    if (!p) { if (finger.taken && e.cancelable) e.preventDefault(); return; }
+    if (!finger.taken) {
+      const dx = p.clientX - finger.x0, dy = p.clientY - finger.y0;
+      if (Math.hypot(dx, dy) < SLOP) return;
+      // Taken by the page itself, or begun by the system already: the system's.
+      if (!e.cancelable || e.defaultPrevented) { finger.off = true; return; }
+      const box = boxFor(finger.target, -dx, -dy);
+      if (!box || !scrollsKit(box) || !fingerPans(finger.target, box, Math.abs(dy) >= Math.abs(dx))) { finger.off = true; return; }
+      finger.taken = true;
+      finger.box = box;
+      finger.axis = Math.abs(dy) > Math.abs(dx) * 1.5 ? 1 : Math.abs(dx) > Math.abs(dy) * 1.5 ? 2 : 0;
+      finger.at.x = box.scrollLeft; finger.at.y = box.scrollTop;
+      // The slop is spent, as the system's is: the box moves from here on, without a jump.
+      finger.x = p.clientX; finger.y = p.clientY;
+      fingerCancel();
+    }
+    e.preventDefault();
+    const pts = finger.pts;
+    pts.push([e.timeStamp, p.clientX, p.clientY]);
+    while (pts.length > 2 && pts[0][0] < e.timeStamp - 100) pts.shift();
+    let dx = finger.x - p.clientX, dy = finger.y - p.clientY;
+    finger.x = p.clientX; finger.y = p.clientY;
+    if (finger.axis === 1) dx = 0; else if (finger.axis === 2) dy = 0;
+    if (finger.box.isConnected && (dx || dy)) shift(finger.box, finger.at, dx, dy);
   }, { passive: false });
+  function fingerUp(e, lifted) {
+    if (finger.id === -1) return;
+    let mine = false;
+    for (const q of e.changedTouches) if (q.identifier === finger.id) { mine = true; break; }
+    if (!mine) return;
+    if ((finger.taken || finger.swallow) && e.cancelable) e.preventDefault();
+    const pts = finger.pts, box = finger.box;
+    // A finger held still 40 ms before it lifted had stopped: no fling (VelocityTracker's rule).
+    if (lifted && finger.taken && box && box.isConnected && pts.length > 1 && e.timeStamp - pts[pts.length - 1][0] <= 40) {
+      const vx = finger.axis === 1 ? 0 : -fingerSpeed(pts, 1), vy = finger.axis === 2 ? 0 : -fingerSpeed(pts, 2);
+      flingStart(box, finger.at, vx, vy, e.timeStamp);
+    }
+    finger.id = -1; finger.taken = false; finger.box = null; finger.target = null;
+    mutePtr = -1;
+  }
+  addEventListener("touchend", (e) => fingerUp(e, true), { passive: false });
+  addEventListener("touchcancel", (e) => fingerUp(e, false), { passive: true });
+  // A window gone behind draws no frames: its fling would leap to its end on the return.
+  document.addEventListener("visibilitychange", () => { if (document.hidden) flingStop(); });
+
+  // The fling: Android's OverScroller (its spline, friction 0.015, speeds 50 to 8000 a second), as
+  // Chromium flings on Android, in CSS pixels, which are a WebView's dp. Each way on its own spline;
+  // it ends at the box's end, at a touch, at the wheel, or when anything else moves the box.
+  const FLING_PHYS = 9.80665 * 39.37 * 160 * 0.84 * 0.015, FLING_DECEL = Math.log(0.78) / Math.log(0.9);
+  const FLING_SPLINE = (() => {
+    const NB = 100, out = new Float64Array(NB + 1), P1 = 0.175, P2 = 0.35;
+    let xmin = 0;
+    for (let i = 0; i < NB; i++) {
+      const alpha = i / NB;
+      let xmax = 1, x = 0, coef = 0;
+      for (;;) {
+        x = xmin + (xmax - xmin) / 2;
+        coef = 3 * x * (1 - x);
+        const tx = coef * ((1 - x) * P1 + x * P2) + x * x * x;
+        if (Math.abs(tx - alpha) < 1e-5) break;
+        if (tx > alpha) xmax = x; else xmin = x;
+      }
+      out[i] = coef * ((1 - x) * 0.5 + x) + x * x * x;
+    }
+    out[NB] = 1;
+    return out;
+  })();
+  const fling = { on: false, box: null, raf: 0, t0: 0, at: { x: 0, y: 0 }, ways: [] };
+  /** One way's fling from `from` at speed v (px a second, its sign the way): how far and how long. */
+  function flingWay(key, from, v) {
+    const a = Math.min(Math.abs(v), 8000);
+    if (a < 50) return null;
+    const l = Math.log((0.35 * a) / FLING_PHYS);
+    return { key, from, sign: Math.sign(v), dist: FLING_PHYS * Math.exp((FLING_DECEL / (FLING_DECEL - 1)) * l), dur: 1000 * Math.exp(l / (FLING_DECEL - 1)) };
+  }
+  function flingStart(box, at, vx, vy, t0) {
+    flingStop();
+    const ways = [flingWay("x", at.x, vx), flingWay("y", at.y, vy)].filter(Boolean);
+    if (!ways.length) return;
+    fling.on = true;
+    fling.box = box;
+    fling.t0 = t0;
+    fling.at.x = at.x; fling.at.y = at.y;
+    fling.ways = ways;
+    fling.raf = requestAnimationFrame(flingStep);
+  }
+  function flingStop() {
+    if (fling.raf) cancelAnimationFrame(fling.raf);
+    fling.raf = 0;
+    fling.on = false;
+    fling.box = null;
+    fling.ways = [];
+  }
+  function flingStep(ts) {
+    fling.raf = 0;
+    const box = fling.box, at = fling.at;
+    if (!fling.on || !box || !box.isConnected) { flingStop(); return; }
+    if (Math.abs(box.scrollTop - Math.round(at.y)) > 1 || Math.abs(box.scrollLeft - Math.round(at.x)) > 1) { flingStop(); return; }
+    const t = Math.max(0, ts - fling.t0);
+    let dx = 0, dy = 0;
+    const want = {};
+    for (const w of fling.ways) {
+      const u = Math.min(1, t / w.dur), i = Math.floor(u * 100);
+      const k = i >= 100 ? 1 : FLING_SPLINE[i] + (u - i / 100) * 100 * (FLING_SPLINE[i + 1] - FLING_SPLINE[i]);
+      want[w.key] = w.from + w.sign * w.dist * k;
+      if (w.key === "x") dx = want.x - at.x; else dy = want.y - at.y;
+      w.done = u >= 1;
+    }
+    shift(box, at, dx, dy);
+    // A way whose end the box held it at, or whose time is up, is over.
+    fling.ways = fling.ways.filter((w) => !w.done && Math.abs(at[w.key] - want[w.key]) < 0.5);
+    if (fling.ways.length) fling.raf = requestAnimationFrame(flingStep);
+    else flingStop();
+  }
 
   /* ---------- what moves without a word: animations ---------- */
 
