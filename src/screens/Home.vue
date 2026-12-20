@@ -21,9 +21,9 @@ defineProps<{ s: string }>();
     <section v-if="s !== 'home-calm'" data-h="card" data-tone="claude" data-cut="6" class="pad" style="padding:8px 6px 6px">
       <div class="lbl" style="padding:4px 8px 6px"><span style="display:flex;gap:8px;align-items:center"><span data-h="dot" data-tone="claude" data-pulse></span>Seni bekleyenler</span><b>4</b></div>
       <div data-h="list">
-        <div class="r" data-h="row"><span class="mk"><AgentMark agent="claude" :size="15" /></span><span class="tx"><span class="nm">kuzey-api</span><span class="ln claude-t">İzin istiyor · Bash</span></span><span class="mt">2 dk</span></div>
-        <div class="r" data-h="row"><span class="mk"><AgentMark agent="codex" :size="15" /></span><span class="tx"><span class="nm">fatura-servis</span><span class="ln codex-t">Soru soruyor</span></span><span class="mt">6 dk</span></div>
-        <div class="r" data-h="row"><span class="mk"><AgentMark agent="claude" :size="15" /></span><span class="tx"><span class="nm">mobil-panel</span><span class="ln">Bitti · son sözünü oku</span></span><span class="mt">11 dk</span></div>
+        <div class="r" data-h="row"><span class="mk"><AgentMark agent="claude" :size="15" /></span><span class="tx"><span class="nm">KDV düzeltmesi</span><span class="ln"><span class="pj">kuzey-api</span> · <span class="claude-t">İzin istiyor · Bash</span></span></span><span class="mt2"><span class="mt">2 dk</span><span class="pl">Sekme</span></span></div>
+        <div class="r" data-h="row"><span class="mk"><AgentMark agent="codex" :size="15" /></span><span class="tx"><span class="nm">Numaralandırma</span><span class="ln"><span class="pj">fatura-servis</span> · <span class="codex-t">Soru soruyor</span></span></span><span class="mt2"><span class="mt">6 dk</span><span class="pl">Sohbet</span></span></div>
+        <div class="r" data-h="row"><span class="mk"><AgentMark agent="claude" :size="15" /></span><span class="tx"><span class="nm">Giriş ekranı kayması</span><span class="ln"><span class="pj">mobil-panel</span> · Bitti · son sözünü oku</span></span><span class="mt2"><span class="mt">11 dk</span><span class="pl">Sekme</span></span></div>
         <div class="r" data-h="row"><span class="mk bad-t"><Icon name="flag" :size="16" /></span><span class="tx"><span class="nm">odeme-gecidi</span><span class="ln bad-t">CI kırmızı · test (8.3)</span></span><span class="mt">24 dk</span></div>
       </div>
     </section>
@@ -35,8 +35,8 @@ defineProps<{ s: string }>();
     <div class="lbl"><span>Yolda</span><b>2</b></div>
     <section data-h="card" data-cut="6" style="padding:4px 6px">
       <div data-h="list">
-        <div class="r" data-h="row"><span class="mk"><span data-h="dot" data-tone="claude" data-state="work" data-agent="claude"></span></span><span class="tx"><span class="nm">stok-takip</span><span class="ln">Raporda tarih filtresi</span></span><span class="mt claude-t">18:42</span></div>
-        <div class="r" data-h="row"><span class="mk"><span data-h="dot" data-tone="codex" data-state="work" data-agent="codex"></span></span><span class="tx"><span class="nm">admin-panel</span><span class="ln">Rol izinleri tablosu</span></span><span class="mt codex-t">04:10</span></div>
+        <div class="r" data-h="row"><span class="mk"><span data-h="dot" data-tone="claude" data-state="work" data-agent="claude"></span></span><span class="tx"><span class="nm">Rapor ekranına tarih filtresi</span><span class="ln"><span class="pj">stok-takip</span> · <span class="ci"><Icon name="board" :size="12" /></span>Çalışıyor</span></span><span class="mt2"><span class="mt claude-t">18:42</span><span class="pl">Sekme</span></span></div>
+        <div class="r" data-h="row"><span class="mk"><span data-h="dot" data-tone="codex" data-state="work" data-agent="codex"></span></span><span class="tx"><span class="nm">Rol izinleri tablosu göçü</span><span class="ln"><span class="pj">admin-panel</span> · Çalışıyor</span></span><span class="mt2"><span class="mt codex-t">04:10</span><span class="pl">VS Code</span></span></div>
       </div>
     </section>
 

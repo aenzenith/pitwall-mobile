@@ -25,6 +25,12 @@ body { font: 14px/1.45 "Geist Variable", -apple-system, sans-serif; color: var(-
 .r .ln { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .r .mt { font: 12px "Geist Mono Variable", monospace; color: var(--faint); white-space: nowrap; }
 .r .chev { color: var(--dim); display: flex; }
+/* A session's row: its name first (faint while it has none), its project leading the line under it, where it runs under the time. */
+.r .nm.nofill { color: var(--faint); font-weight: 500; font-style: italic; }
+.r .ln .pj { color: var(--soft); font-weight: 600; }
+.r .ln .ci { display: inline-flex; vertical-align: -2px; margin-right: 4px; color: var(--faint); }
+.r .mt2 { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
+.r .mt2 .pl { font-size: 11px; color: var(--faint); white-space: nowrap; }
 .mk { width: 22px; display: flex; justify-content: center; flex: none; }
 .claude-t { color: var(--claude-text); } .codex-t { color: var(--codex-text); } .run-t { color: var(--run-text); } .bad-t { color: var(--bad-text); } .warn-t { color: var(--warn-text); } .lap-t { color: var(--lap-text); } .faint-t { color: var(--faint); } .strong-t { color: var(--strong); }
 .p { color: var(--muted); font-size: 13.5px; margin: 0; line-height: 1.5; }

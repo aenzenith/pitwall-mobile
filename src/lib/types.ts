@@ -18,6 +18,8 @@ export type SessionRow = {
   /** That card's id: the one way to tell two cards of one title apart. */
   cardId: string | null;
   tab: number | null;
+  /** Its name, as its tab on the Mac shows it; `null` while it has none. A Mac before names sends no key. */
+  name?: string | null;
 };
 
 export type CommandRow = {
@@ -58,6 +60,8 @@ export type WaitRow = {
   tool: string | null;
   since: number;
   tab: number | null;
+  /** Its session's name, as `SessionRow.name`. */
+  name?: string | null;
 };
 
 export type FuelRow = {

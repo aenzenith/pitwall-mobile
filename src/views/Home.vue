@@ -6,7 +6,7 @@ import Conn from "../parts/Conn.vue";
 import { ago, clock, count, percent, span } from "../lib/format";
 import { t } from "../lib/i18n";
 import { ask, go, goRoot, now, view } from "../lib/store";
-import type { SessionRow } from "../lib/types";
+import type { SessionRow, WaitRow } from "../lib/types";
 import { dismiss, megabytes, start, strip, update } from "../lib/update";
 
 const v = computed(() => view.value);
@@ -16,11 +16,32 @@ const total = computed(() => (v.value?.waits.length ?? 0) + reds.value.length);
 const kindLine = (kind: string, tool: string | null): string => (kind === "permission" ? (tool ? t("home.permissionTool", { tool }) : t("home.permission")) : t(`home.kind.${kind}`));
 const kindTone = (kind: string, agent: string): string => (kind === "permission" || kind === "question" ? `${agent}-t` : kind === "blocked" ? "warn-t" : "");
 
+// A session's row leads with its name: "New session" while it has none; where it runs when the
+// Mac sends no names (one from before them), the place then not said again beside the time.
+type Lead = { text: string; faint: boolean; place: string | null };
+const lead = (name: string | null | undefined, place: SessionRow["place"] | undefined, project: string): Lead => {
+  if (name === undefined) return { text: place ? t(`place.${place}`) : project, faint: true, place: null };
+  const short = place ? t(`placeShort.${place}`) : null;
+  return name ? { text: name, faint: false, place: short } : { text: t("home.newSession"), faint: true, place: short };
+};
+
 const working = computed(() => {
-  const rows: { project: string; name: string; session: SessionRow }[] = [];
-  for (const p of v.value?.projects ?? []) for (const s of p.sessions) if (s.state === "working" || s.state === "background") rows.push({ project: p.key, name: p.name, session: s });
+  const rows: { project: string; name: string; session: SessionRow; lead: Lead }[] = [];
+  for (const p of v.value?.projects ?? []) for (const s of p.sessions) if (s.state === "working" || s.state === "background") rows.push({ project: p.key, name: p.name, session: s, lead: lead(s.name, s.place, p.name) });
   return rows;
 });
+
+const waits = computed(() => {
+  const place = (handle: string) => (v.value?.projects ?? []).flatMap((p) => p.sessions).find((s) => s.handle === handle)?.place;
+  return (v.value?.waits ?? []).map((w: WaitRow) => ({ wait: w, lead: lead(w.name, place(w.handle), w.projectName) }));
+});
+
+// A session in a tab the phone may see opens there (a chat as a chat); any other, its project.
+const open = (row: { project: string; session: SessionRow }) => {
+  const tab = row.session.tab;
+  if (tab !== null && (v.value?.tabs ?? []).some((each) => each.id === tab)) go("tab", { id: tab });
+  else go("project", { key: row.project });
+};
 
 const running = computed(() => (v.value?.projects ?? []).filter((p) => p.server === "running" || p.server === "starting").length);
 const crashed = computed(() => (v.value?.projects ?? []).filter((p) => p.server === "crashed"));
@@ -62,10 +83,10 @@ onMounted(async () => {
     <section v-if="total" data-h="card" data-tone="claude" data-cut="6" class="pad" style="padding:8px 6px 6px">
       <div class="lbl" style="padding:4px 8px 6px"><span style="display:flex;gap:8px;align-items:center"><span data-h="dot" data-tone="claude" data-pulse></span>{{ t("home.waiting") }}</span><b>{{ total }}</b></div>
       <div data-h="list">
-        <button v-for="w in v?.waits" :key="w.handle" type="button" class="r" data-h="row" @click="go('wait', { handle: w.handle })">
+        <button v-for="{ wait: w, lead: l } in waits" :key="w.handle" type="button" class="r" data-h="row" @click="go('wait', { handle: w.handle })">
           <span class="mk"><AgentMark :agent="w.agent" :size="15" /></span>
-          <span class="tx"><span class="nm">{{ w.projectName }}</span><span class="ln" :class="kindTone(w.kind, w.agent)">{{ kindLine(w.kind, w.tool) }}</span></span>
-          <span class="mt">{{ ago(w.since, now) }}</span>
+          <span class="tx"><span class="nm" :class="{ nofill: l.faint }">{{ l.text }}</span><span class="ln"><span class="pj">{{ w.projectName }}</span> · <span :class="kindTone(w.kind, w.agent)">{{ kindLine(w.kind, w.tool) }}</span></span></span>
+          <span class="mt2"><span class="mt">{{ ago(w.since, now) }}</span><span v-if="l.place" class="pl">{{ l.place }}</span></span>
         </button>
         <button v-for="run in reds" :key="run.project" type="button" class="r" data-h="row" @click="go('checkpoint')">
           <span class="mk bad-t"><Icon name="flag" :size="16" /></span>
@@ -82,10 +103,10 @@ onMounted(async () => {
       <div class="lbl"><span>{{ t("home.onRoad") }}</span><b>{{ working.length }}</b></div>
       <section data-h="card" data-cut="6" style="padding:4px 6px">
         <div data-h="list">
-          <button v-for="w in working" :key="w.session.handle" type="button" class="r" data-h="row" @click="go('project', { key: w.project })">
+          <button v-for="w in working" :key="w.session.handle" type="button" class="r" data-h="row" @click="open(w)">
             <span class="mk"><span data-h="dot" :data-tone="w.session.agent" data-state="work" :data-agent="w.session.agent"></span></span>
-            <span class="tx"><span class="nm">{{ w.name }}</span><span class="ln">{{ w.session.card ?? t(`state.${w.session.state}`) }}</span></span>
-            <span class="mt" :class="`${w.session.agent}-t`">{{ w.session.since ? clock(now - w.session.since) : "" }}</span>
+            <span class="tx"><span class="nm" :class="{ nofill: w.lead.faint }">{{ w.lead.text }}</span><span class="ln"><span class="pj">{{ w.name }}</span> · <span v-if="w.session.card" class="ci" :aria-label="w.session.card"><Icon name="board" :size="12" /></span>{{ t(`state.${w.session.state}`) }}</span></span>
+            <span class="mt2"><span class="mt" :class="w.session.state === 'background' ? 'faint-t' : `${w.session.agent}-t`">{{ w.session.since ? clock(now - w.session.since) : "" }}</span><span v-if="w.lead.place" class="pl">{{ w.lead.place }}</span></span>
           </button>
         </div>
       </section>

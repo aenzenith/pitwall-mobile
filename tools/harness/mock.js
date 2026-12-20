@@ -9,22 +9,39 @@
   if (scn.updAuto === false) localStorage.setItem('pitwall.update.auto', '0');
   const hello = { mac: 'MacBook Pro', level: scn.level, terminal: scn.terminal, shells: scn.shells, grant: { idle: 5, max: 30 }, lang: scn.lang, voice: scn.voice !== false, asks: scn.asks };
   const linkState = () => ({ paired: scn.paired, mac: scn.paired ? 'MacBook Pro' : null, device: 'dev1', status: scn.status, via: scn.status === 'up' ? scn.via : null, hello: scn.status === 'up' ? hello : null });
-  const sess = (handle, agent, state, since, tool, place, card, tab) => ({ handle, agent, state, since, tool: tool || null, place, card: card || null, cardId: card ? 'k5' : null, tab: tab ?? null });
+  // `oldMac`: a Mac from before the sessions' names, which sends no `name` key. The names are made up
+  // in the language shown, for the site's pictures (`tr` written in the calls, the rest by its place).
+  const NAMES = {
+    en: ['VAT fix', 'Invoice numbering', 'Login screen shift', 'Date filter on the report screen', 'Role permissions table migration'],
+    de: ['MwSt.-Korrektur', 'Rechnungsnummern', 'Verrutschte Anmeldeseite', 'Datumsfilter im Bericht', 'Migration der Rollenrechte'],
+    es: ['Corrección del IVA', 'Numeración de facturas', 'Desplazamiento del inicio de sesión', 'Filtro de fecha en el informe', 'Migración de permisos de roles'],
+    ru: ['Исправление НДС', 'Нумерация счетов', 'Сдвиг экрана входа', 'Фильтр по дате в отчёте', 'Миграция таблицы ролей'],
+    ja: ['消費税の修正', '請求書の採番', 'ログイン画面のずれ', 'レポートの日付フィルター', 'ロール権限テーブルの移行'],
+    'zh-Hans': ['增值税修正', '发票编号', '登录页面错位', '报表日期筛选', '角色权限表迁移'],
+  };
+  const TR = ['KDV düzeltmesi', 'Numaralandırma', 'Giriş ekranı kayması', 'Rapor ekranına tarih filtresi', 'Rol izinleri tablosu göçü'];
+  const named = (name) => {
+    if (scn.oldMac) return {};
+    const at = TR.indexOf(name);
+    const list = NAMES[scn.lang] || (scn.lang === 'tr' ? null : NAMES.en);
+    return { name: at >= 0 && list ? list[at] : name ?? null };
+  };
+  const sess = (handle, agent, state, since, tool, place, card, tab, name) => ({ handle, agent, state, since, tool: tool || null, place, card: card || null, cardId: card ? 'k5' : null, tab: tab ?? null, ...named(name) });
   const view = {
     mac: 'MacBook Pro', lang: scn.lang, seq: 1, quiet: null, delta: scn.delta,
     projects: [
-      { key: 'p1', name: 'kuzey-api', favourite: true, server: scn.busy ? 'busy' : 'running', port: 8000, startedAt: min(95), issue: null, branch: 'main', ahead: 2, behind: 0, changed: 3, sessions: [sess('h1', 'claude', 'permission', min(2), 'Bash', 'pitwall', null, 11)], commands: [{ id: 'c1', name: 'queue:work', status: 'running', askFirst: false }, { id: 'c2', name: 'test', status: 'ok', askFirst: false }, { id: 'c3', name: 'migrate', status: 'idle', askFirst: true }], upNext: 3, atWork: 1, review: 1, tabs: 4, muted: false },
-      { key: 'p2', name: 'fatura-servis', favourite: false, server: 'running', port: 8010, startedAt: min(300), issue: null, branch: 'fatura-no', ahead: 0, behind: 0, changed: 0, sessions: [sess('h2', 'codex', 'asking', min(6), null, 'chat', null, 14)], commands: [], upNext: 0, atWork: 0, review: 0, tabs: 1, muted: false },
-      { key: 'p3', name: 'mobil-panel', favourite: false, server: 'crashed', port: 5000, startedAt: null, issue: 'Çıkış kodu 1', branch: 'main', ahead: 0, behind: 0, changed: 0, sessions: [sess('h3', 'claude', 'finished', min(11), null, 'pitwall', 'Giriş ekranı kayması', 12)], commands: [], upNext: 0, atWork: 0, review: 1, tabs: 0, muted: false },
-      { key: 'p4', name: 'stok-takip', favourite: false, server: 'running', port: 5173, startedAt: min(40), issue: null, branch: 'rapor-filtre', ahead: 0, behind: 0, changed: 1, sessions: [sess('h4', 'claude', 'working', min(18), null, 'terminal', null, null)], commands: [], upNext: 0, atWork: 1, review: 0, tabs: 1, muted: false },
-      { key: 'p5', name: 'admin-panel', favourite: false, server: 'stopped', port: null, startedAt: null, issue: null, branch: 'main', ahead: 0, behind: 1, changed: 0, sessions: [sess('h5', 'codex', 'working', min(4), null, 'vscode', null, null)], commands: [], upNext: 0, atWork: 1, review: 0, tabs: 0, muted: false },
+      { key: 'p1', name: 'kuzey-api', favourite: true, server: scn.busy ? 'busy' : 'running', port: 8000, startedAt: min(95), issue: null, branch: 'main', ahead: 2, behind: 0, changed: 3, sessions: [sess('h1', 'claude', 'permission', min(2), 'Bash', 'pitwall', null, 11, 'KDV düzeltmesi')], commands: [{ id: 'c1', name: 'queue:work', status: 'running', askFirst: false }, { id: 'c2', name: 'test', status: 'ok', askFirst: false }, { id: 'c3', name: 'migrate', status: 'idle', askFirst: true }], upNext: 3, atWork: 1, review: 1, tabs: 4, muted: false },
+      { key: 'p2', name: 'fatura-servis', favourite: false, server: 'running', port: 8010, startedAt: min(300), issue: null, branch: 'fatura-no', ahead: 0, behind: 0, changed: 0, sessions: [sess('h2', 'codex', 'asking', min(6), null, 'chat', null, 14, 'Numaralandırma')], commands: [], upNext: 0, atWork: 0, review: 0, tabs: 1, muted: false },
+      { key: 'p3', name: 'mobil-panel', favourite: false, server: 'crashed', port: 5000, startedAt: null, issue: 'Çıkış kodu 1', branch: 'main', ahead: 0, behind: 0, changed: 0, sessions: [sess('h3', 'claude', 'finished', min(11), null, 'pitwall', 'Giriş ekranı kayması', 12, 'Giriş ekranı kayması')], commands: [], upNext: 0, atWork: 0, review: 1, tabs: 0, muted: false },
+      { key: 'p4', name: 'stok-takip', favourite: false, server: 'running', port: 5173, startedAt: min(40), issue: null, branch: 'rapor-filtre', ahead: 0, behind: 0, changed: 1, sessions: [sess('h4', 'claude', 'working', min(18), null, 'pitwall', 'Raporda tarih filtresi', 16, 'Rapor ekranına tarih filtresi'), sess('h6', 'claude', 'working', min(3), null, 'terminal', null, null, null)], commands: [], upNext: 0, atWork: 1, review: 0, tabs: 1, muted: false },
+      { key: 'p5', name: 'admin-panel', favourite: false, server: 'stopped', port: null, startedAt: null, issue: null, branch: 'main', ahead: 0, behind: 1, changed: 0, sessions: [sess('h5', 'codex', 'working', min(4), null, 'vscode', null, null, 'Rol izinleri tablosu göçü')], commands: [], upNext: 0, atWork: 1, review: 0, tabs: 0, muted: false },
       { key: 'p6', name: 'odeme-gecidi', favourite: false, server: 'stopped', port: null, startedAt: null, issue: null, branch: 'main', ahead: 0, behind: 0, changed: 0, sessions: [], commands: [], upNext: 0, atWork: 0, review: 0, tabs: 0, muted: false },
       { key: 'p7', name: 'pazarlama-sitesi', favourite: false, server: 'stopped', port: null, startedAt: null, issue: null, branch: 'main', ahead: 0, behind: 0, changed: 0, sessions: [], commands: [], upNext: 0, atWork: 0, review: 0, tabs: 0, muted: false },
     ],
     waits: [
-      { handle: 'h1', project: 'p1', projectName: 'kuzey-api', agent: 'claude', kind: 'permission', tool: 'Bash', since: min(2), tab: 11 },
-      { handle: 'h2', project: 'p2', projectName: 'fatura-servis', agent: 'codex', kind: 'question', tool: null, since: min(6), tab: 14 },
-      { handle: 'h3', project: 'p3', projectName: 'mobil-panel', agent: 'claude', kind: 'finished', tool: null, since: min(11), tab: 12 },
+      { handle: 'h1', project: 'p1', projectName: 'kuzey-api', agent: 'claude', kind: 'permission', tool: 'Bash', since: min(2), tab: 11, ...named('KDV düzeltmesi') },
+      { handle: 'h2', project: 'p2', projectName: 'fatura-servis', agent: 'codex', kind: 'question', tool: null, since: min(6), tab: 14, ...named('Numaralandırma') },
+      { handle: 'h3', project: 'p3', projectName: 'mobil-panel', agent: 'claude', kind: 'finished', tool: null, since: min(11), tab: 12, ...named('Giriş ekranı kayması') },
       ...(scn.chatHandle ? [{ handle: 'h9', project: 'p1', projectName: 'kuzey-api', agent: 'claude', kind: 'permission', tool: 'ExitPlanMode', since: min(1), tab: 13 }] : []),
     ],
     fuel: [
