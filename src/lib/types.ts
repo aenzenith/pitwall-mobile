@@ -126,6 +126,10 @@ export type Hello = {
   lang: string;
   /** Voice typing is on for this phone (Yanıtlar or more and its switch on the Mac); an older Mac doesn't say. */
   voice?: boolean;
+  /** What the Mac takes of a phone's answers: 1 is everything its own window answers (a question's
+   * answers, "always", a plan's mode, a form, a terminal's every choice). A Mac before it doesn't say:
+   * it takes a yes once or a no alone. */
+  asks?: number;
 };
 
 /** A dialog read off a tab's screen by the Mac (`wait.get`). */

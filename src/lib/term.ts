@@ -237,12 +237,40 @@ export function withCtrl(data: string): string {
 export type ChatEntry =
   | { k: "user"; key: string; text: string }
   | { k: "text"; key: string; text: string }
-  | { k: "tool"; key: string; id: string; name: string; target: string; bad: boolean };
+  | { k: "tool"; key: string; id: string; name: string; target: string; bad: boolean; done: boolean; paths: string[] };
 
 export type ChatCard = { requestId: string; request: any };
-export type ChatModel = { entries: ChatEntry[]; pending: ChatCard[]; running: boolean; seen: Set<string> };
+/** What the agent is at while a turn runs, as the Mac's chat names it: thinking, writing, at work. */
+export type ChatPhase = "thinking" | "writing" | "working";
+export type ChatModel = {
+  entries: ChatEntry[];
+  pending: ChatCard[];
+  running: boolean;
+  seen: Set<string>;
+  phase: ChatPhase;
+  /** When the turn under way began (the Mac's word, else when this phone saw it begin); null when unknown. */
+  turnBegan: number | null;
+};
 
-export const newChat = (): ChatModel => reactive({ entries: [], pending: [], running: false, seen: new Set<string>() }) as ChatModel;
+export const newChat = (): ChatModel => reactive({ entries: [], pending: [], running: false, seen: new Set<string>(), phase: "thinking", turnBegan: null }) as ChatModel;
+
+/** Sets the chat running or not; a turn this phone saw begin is timed from that moment. */
+export function setRunning(model: ChatModel, running: boolean, live: boolean): void {
+  if (running && !model.running) {
+    model.phase = "thinking";
+    if (live) model.turnBegan = Date.now();
+  }
+  if (!running) model.turnBegan = null;
+  model.running = running;
+}
+
+/** The files a tool changes: its own path, or each of a Codex patch's. */
+function pathsOf(name: string, input: any): string[] {
+  if (!input || typeof input !== "object") return [];
+  if (name === "ApplyPatch" && Array.isArray(input.changes)) return input.changes.map((each: any) => String(each?.path ?? "")).filter(Boolean);
+  if (["Edit", "MultiEdit", "Write", "NotebookEdit"].includes(name)) return [String(input.file_path ?? input.notebook_path ?? "")].filter(Boolean);
+  return [];
+}
 
 const CARD_KINDS = new Set(["can_use_tool", "elicitation", "request_user_dialog"]);
 /** A control request the chat shows as a card (a tool to allow, a form, Claude Code's own dialog). */
@@ -272,16 +300,20 @@ let counter = 0;
 const keyOf = (prefix: string) => `${prefix}${counter++}`;
 
 /** Takes one frame into `model`; `tools` pairs a tool call with its result as they arrive. */
-export function applyFrame(model: ChatModel, frame: any, tools: Map<string, ChatEntry & { k: "tool" }>): void {
+export function applyFrame(model: ChatModel, frame: any, tools: Map<string, ChatEntry & { k: "tool" }>, live = false): void {
   if (!frame || typeof frame !== "object") return;
   switch (frame.type) {
     case "user": {
       const content = frame.message?.content;
       if (Array.isArray(content)) {
         for (const block of content) {
-          if (block?.type === "tool_result" && block.is_error) {
+          if (block?.type === "tool_result") {
             const tool = tools.get(block.tool_use_id);
-            if (tool) tool.bad = true;
+            if (tool) {
+              tool.done = true;
+              if (block.is_error) tool.bad = true;
+            }
+            model.phase = "thinking";
           }
         }
       }
@@ -295,7 +327,7 @@ export function applyFrame(model: ChatModel, frame: any, tools: Map<string, Chat
       const last = model.entries[model.entries.length - 1];
       if (last && last.k === "user" && last.text === text) return;
       model.entries.push({ k: "user", key: keyOf("u"), text });
-      model.running = true;
+      setRunning(model, true, live);
       return;
     }
     case "assistant": {
@@ -307,8 +339,11 @@ export function applyFrame(model: ChatModel, frame: any, tools: Map<string, Chat
       for (const block of blocks) {
         if (block?.type === "text" && typeof block.text === "string" && block.text.trim()) {
           model.entries.push({ k: "text", key: keyOf("a"), text: block.text.trim() });
+          model.phase = "thinking";
         } else if (block?.type === "tool_use" || block?.type === "server_tool_use") {
-          const entry = { k: "tool" as const, key: keyOf("t"), id: String(block.id ?? ""), name: String(block.name ?? ""), target: targetOf(block.input), bad: false };
+          const name = String(block.name ?? "");
+          const entry = { k: "tool" as const, key: keyOf("t"), id: String(block.id ?? ""), name, target: targetOf(block.input), bad: false, done: false, paths: pathsOf(name, block.input) };
+          model.phase = "working";
           model.entries.push(entry);
           if (entry.id) tools.set(entry.id, model.entries[model.entries.length - 1] as ChatEntry & { k: "tool" });
         }
@@ -316,8 +351,17 @@ export function applyFrame(model: ChatModel, frame: any, tools: Map<string, Chat
       return;
     }
     case "result":
-      model.running = false;
+      setRunning(model, false, live);
       return;
+    case "stream_event": {
+      // Only what kind of block streams in: its words are the assistant frame's, read there.
+      const event = frame.event;
+      const block = event?.type === "content_block_start" ? event.content_block?.type : event?.type === "content_block_delta" ? event.delta?.type : null;
+      if (block === "thinking" || block === "thinking_delta") model.phase = "thinking";
+      else if (block === "text" || block === "text_delta") model.phase = "writing";
+      else if (block === "tool_use" || block === "input_json_delta") model.phase = "working";
+      return;
+    }
     case "control_request": {
       const request = frame.request;
       if (!request || !CARD_KINDS.has(request.subtype) || model.pending.some((each) => each.requestId === frame.request_id)) return;
@@ -330,18 +374,18 @@ export function applyFrame(model: ChatModel, frame: any, tools: Map<string, Chat
       return;
     }
     case "pitwall": {
-      if (frame.kind === "state" && typeof frame.state === "string") model.running = frame.state === "running" || frame.state === "requires_action" || frame.state === "starting";
+      if (frame.kind === "state" && typeof frame.state === "string") setRunning(model, frame.state === "running" || frame.state === "requires_action" || frame.state === "starting", live);
       else if (frame.kind === "answered") {
         const at = model.pending.findIndex((each) => each.requestId === frame.requestId);
         if (at >= 0) model.pending.splice(at, 1);
       } else if (frame.kind === "history" && Array.isArray(frame.frames)) {
-        for (const each of frame.frames) applyFrame(model, each, tools);
+        for (const each of frame.frames) applyFrame(model, each, tools, false);
       } else if (frame.kind === "sent") {
         const text = String(frame.message?.text ?? "").trim();
         if (frame.uuid) model.seen.add(frame.uuid);
         const last = model.entries[model.entries.length - 1];
         if (text && !(last && last.k === "user" && last.text === text)) model.entries.push({ k: "user", key: keyOf("u"), text });
-        model.running = true;
+        setRunning(model, true, live);
       } else if (frame.kind === "unsent") {
         // a message handed back: nothing was said
       }

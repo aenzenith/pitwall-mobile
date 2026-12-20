@@ -41,8 +41,19 @@
     unknown: { tool_name: 'Task', input: { prompt: 'baska is' } },
     extra: { tool_name: 'Bash', input: { command: 'ls', env: { A: 'b' } } },
     emptybash: { tool_name: 'Bash', input: { command: '   ' } },
+    huge: { tool_name: 'mcp__depo__toplu_yaz', input: { satirlar: Array.from({ length: 250 }, (_, i) => 'satir ' + i) } },
+    question: { tool_name: 'AskUserQuestion', input: { questions: [
+      { question: 'KDV oranı boş olan faturalarda ne gösterilsin?', header: 'Boş oran', multiSelect: false, options: [{ label: 'Varsayılan %20', description: 'Config\'teki oranı kullanır, satırda işaret yoktur.' }, { label: 'Boş bırak', description: 'Hücre boş kalır, toplam da hesaplanmaz.' }, { label: 'Uyarı rozeti', description: 'Varsayılanı gösterir, yanına sarı rozet koyar.' }] },
+      { question: 'Hangi listelerde sütun görünsün?', header: 'Listeler', multiSelect: true, options: [{ label: 'Fatura listesi', description: '' }, { label: 'Taslaklar', description: '' }, { label: 'İade faturaları', description: '' }] },
+    ] } },
+    plan: { tool_name: 'ExitPlanMode', input: { plan: '# KDV oranı sütunu\n\n1. `FaturaKdv` sınıfı yuvarlamayı tek yerde toplar.\n2. Liste bileşenine sıralanabilir **KDV** sütunu eklenir.\n3. `FaturaListesiTest` üç durumu sınar: boş oran, %10, %20.\n\nVeritabanına dokunulmaz.' } },
+    mcp: { tool_name: 'mcp__clickup__create_task', input: { list_id: '901204', name: 'KDV sütunu testleri', assignees: [8412], tags: ['fatura', 'test'] } },
+    patch: { tool_name: 'ApplyPatch', agent: 'codex', input: { changes: [{ path: 'app/Fatura/FaturaKdv.php', kind: 'update', diff: '@@ -12,3 +12,4 @@\n-        return round($tutar * $oran, 2);\n+        $oran ??= config(\'fatura.kdv\', 0.20);\n+        return round($tutar * $oran, 2);' }] } },
+    always: { tool_name: 'Bash', input: { command: 'npm run test -- --filter fatura' }, permission_suggestions: [{ type: 'addRules', behavior: 'allow', rules: [{ toolName: 'Bash', ruleContent: 'npm run test:*' }], destination: 'localSettings' }] },
+    form: { subtype: 'elicitation', mcp_server_name: 'clickup', message: 'Görev hangi listeye açılsın?', mode: 'form', requested_schema: { type: 'object', properties: { liste: { type: 'string', title: 'Liste', enum: ['Sprint 42', 'Bekleyenler'] }, oncelik: { type: 'integer', title: 'Öncelik', description: '1 en acil, 4 en düşük önceliktir.' }, bana: { type: 'boolean', title: 'Bana ata' } }, required: ['liste'] } },
   };
-  if (scn.perm) chatFrames.push({ type: 'control_request', request_id: 'r1', request: Object.assign({ subtype: 'can_use_tool', decision_reason: 'Para hesapları için brick/money paketini kurar.' }, PERMS[scn.perm] || { tool_name: 'Bash', input: { command: 'composer require brick/money' } }) });
-  H['chat.open'] = () => ({ frames: chatFrames, seq: 5, title: 'Fatura listesi', agent: 'claude', cursor: scn.older ? 'c1' : null });
+  if (scn.perm) chatFrames.push({ type: 'control_request', request_id: 'r1', request: Object.assign({ subtype: 'can_use_tool' }, ['question', 'plan', 'form'].includes(scn.perm) ? {} : { decision_reason: 'Para hesapları için brick/money paketini kurar.' }, PERMS[scn.perm] || { tool_name: 'Bash', input: { command: 'composer require brick/money' } }) });
+  if (scn.phase) chatFrames.push({ type: 'assistant', uuid: 'a9', message: { id: 'm9', content: [{ type: 'tool_use', id: 't9', name: 'Task', input: { description: 'Testleri gözden geçir' } }] } }, { type: 'stream_event', event: { type: 'content_block_start', content_block: { type: scn.phase === 'writing' ? 'text' : scn.phase } } });
+  H['chat.open'] = () => ({ frames: chatFrames, seq: 5, title: 'Fatura listesi', agent: 'claude', cursor: scn.older ? 'c1' : null, turnBegan: scn.asks ? Date.now() - 707000 : undefined });
   H['chat.older'] = () => ({ frames: [{ type: 'user', uuid: 'o1', message: { role: 'user', content: 'Önce listeyi oku.' } }], cursor: null });
 })();

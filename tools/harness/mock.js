@@ -7,7 +7,7 @@
   const scn = Object.assign({ level: 'manage', terminal: 'write', paired: true, status: 'up', lang: 'tr', via: '192.168.1.24', shells: true, delta: true }, window.__SCN__ || {});
   for (const [k, v] of q) if (k.startsWith('m_')) scn[k.slice(2)] = v === 'true' ? true : v === 'false' ? false : v;
   if (scn.updAuto === false) localStorage.setItem('pitwall.update.auto', '0');
-  const hello = { mac: 'MacBook Pro', level: scn.level, terminal: scn.terminal, shells: scn.shells, grant: { idle: 5, max: 30 }, lang: scn.lang, voice: scn.voice !== false };
+  const hello = { mac: 'MacBook Pro', level: scn.level, terminal: scn.terminal, shells: scn.shells, grant: { idle: 5, max: 30 }, lang: scn.lang, voice: scn.voice !== false, asks: scn.asks };
   const linkState = () => ({ paired: scn.paired, mac: scn.paired ? 'MacBook Pro' : null, device: 'dev1', status: scn.status, via: scn.status === 'up' ? scn.via : null, hello: scn.status === 'up' ? hello : null });
   const sess = (handle, agent, state, since, tool, place, card, tab) => ({ handle, agent, state, since, tool: tool || null, place, card: card || null, cardId: card ? 'k5' : null, tab: tab ?? null });
   const view = {
@@ -25,6 +25,7 @@
       { handle: 'h1', project: 'p1', projectName: 'kuzey-api', agent: 'claude', kind: 'permission', tool: 'Bash', since: min(2), tab: 11 },
       { handle: 'h2', project: 'p2', projectName: 'fatura-servis', agent: 'codex', kind: 'question', tool: null, since: min(6), tab: 14 },
       { handle: 'h3', project: 'p3', projectName: 'mobil-panel', agent: 'claude', kind: 'finished', tool: null, since: min(11), tab: 12 },
+      ...(scn.chatHandle ? [{ handle: 'h9', project: 'p1', projectName: 'kuzey-api', agent: 'claude', kind: 'permission', tool: 'ExitPlanMode', since: min(1), tab: 13 }] : []),
     ],
     fuel: [
       { agent: 'claude', account: 'Ana hesap', session: 42, sessionRefill: NOW + 3600e3, week: 61, weekRefill: NOW + 86400e3 * 2, read: min(3) },
@@ -74,7 +75,12 @@
   H['output.sub'] = () => ({}); H['output.unsub'] = () => ({});
   H['wait.get'] = ({ handle }) => {
     const w = view.waits.find((x) => x.handle === handle) || view.waits[0];
-    return { handle: w.handle, kind: w.kind, agent: w.agent, project: w.project, projectName: w.projectName, tool: w.tool, tab: w.tab, dialog: w.kind === 'permission' ? { tab: w.tab, rows: dialogRows, print: 'ab12', barred: [2] } : null, last: w.kind === 'finished' ? 'Giriş ekranındaki kayma düzeltildi. Klavye açılınca form artık yerinde kalıyor.\n\nÇıkış düğmesi için iki yol var:\n- Üst çubukta simge olarak dursun.\n- Profil menüsünün en altına taşınsın.\n\nHangisini istersin?' : null };
+    // A chat's card waiting (Pitwall 1.43 on): the chat's own request, never a screen.
+    const chat = scn.chatwait && w.handle === 'h2' ? { tab: 14, pending: [{ type: 'control_request', request_id: 'r2', request: { subtype: 'can_use_tool', tool_name: 'AskUserQuestion', input: { questions: [
+      { question: 'KDV oranı boş olan faturalarda ne gösterilsin?', header: 'Boş oran', multiSelect: false, options: [{ label: 'Varsayılan %20', description: '' }, { label: 'Uyarı rozeti', description: '' }] },
+      { question: 'Hangi listelerde sütun görünsün?', header: 'Listeler', multiSelect: true, options: [{ label: 'Fatura listesi', description: '' }, { label: 'Taslaklar', description: '' }] },
+    ] } } }] } : null;
+    return { handle: w.handle, kind: w.kind, agent: w.agent, project: w.project, projectName: w.projectName, tool: w.tool, tab: w.tab, chat, dialog: !chat && w.kind === 'permission' ? { tab: w.tab, rows: dialogRows, print: 'ab12', barred: [2] } : null, last: w.kind === 'finished' ? 'Giriş ekranındaki kayma düzeltildi. Klavye açılınca form artık yerinde kalıyor.\n\nÇıkış düğmesi için iki yol var:\n- Üst çubukta simge olarak dursun.\n- Profil menüsünün en altına taşınsın.\n\nHangisini istersin?' : null };
   };
   H['session.last'] = () => ({ text: 'Giriş ekranındaki kayma düzeltildi.' });
   H['board.list'] = () => ({ cards });

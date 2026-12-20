@@ -12,13 +12,15 @@ import VoiceTake from "../parts/VoiceTake.vue";
 import { ago } from "../lib/format";
 import { t } from "../lib/i18n";
 import { md } from "../lib/md";
-import { back, canAnswer, go, lastErr, now, sign, terminalRight, toast, view } from "../lib/store";
+import { back, canAnswer, go, lastErr, macTakesAll, now, sign, terminalRight, toast, view } from "../lib/store";
+import ChatAsk from "../parts/ChatAsk.vue";
+import type { ChatCard } from "../lib/term";
 import { ask as macAsk } from "../lib/store";
 import { joined, useVoice } from "../lib/voice";
 import { readScreenAsk, type ScreenAsk, type ScreenRow } from "@pw/lib/screenAsk";
 import type { ScreenDialog } from "../lib/types";
 
-type Got = { handle: string; kind: "permission" | "question" | "finished" | "blocked"; agent: "claude" | "codex"; project: string; projectName: string; tool: string | null; tab: number | null; dialog: ScreenDialog | null; last: string | null };
+type Got = { handle: string; kind: "permission" | "question" | "finished" | "blocked"; agent: "claude" | "codex"; project: string; projectName: string; tool: string | null; tab: number | null; dialog: ScreenDialog | null; chat?: { tab: number; pending: { request_id: string; request: any }[] } | null; last: string | null };
 
 const props = defineProps<{ handle: string }>();
 const got = ref<Got | null>(null);
@@ -33,15 +35,33 @@ const voice = useVoice({ project: () => got.value?.project, put: (text) => (repl
 
 const waiting = computed(() => (view.value?.waits ?? []).find((each) => each.handle === props.handle) ?? null);
 const dlg = computed(() => got.value?.dialog ?? null);
-const parsed = computed<ScreenAsk | null>(() => (dlg.value ? readScreenAsk(dlg.value.rows, got.value?.kind === "question") : null));
+// Which tab of a form is shown is drawn by its ground alone, which the rows don't carry: the first
+// one not answered is taken for it (Claude Code moves on to it after each answer), its review once
+// the review is up. What is answered is the question and the choices on the screen, checked by
+// its print before a key is written, whichever tab it is.
+const litGuess = (rows: string[]) => (row: number): string => {
+  const named = (rows[row] ?? "").replace(/[←→]/g, "").split(/\s{2,}/).map((each) => each.trim()).filter(Boolean);
+  if (rows.some((line) => /\bSubmit answers\b/.test(line))) return named.find((each) => /^✔\s*Submit$/.test(each)) ?? "";
+  return named.find((each) => /^☐/.test(each)) ?? "";
+};
+const parsed = computed<ScreenAsk | null>(() => (dlg.value ? readScreenAsk(dlg.value.rows, got.value?.kind === "question", litGuess(dlg.value.rows)) : null));
 const barred = computed(() => new Set(dlg.value?.barred ?? []));
 // What the phone can pick, and what it only shows: "always allow" and its kin are never picked from here.
 // In a multiple choice the "Type something" row is the Mac's too: its words can't go with the boxes.
-const macOnly = (row: ScreenRow): boolean => barred.value.has(row.n) || (multi.value && isFree(row));
+// A Mac before the phone's every answer (1.43.0) takes no words with a multiple choice's boxes.
+const macOnly = (row: ScreenRow): boolean => barred.value.has(row.n) || (multi.value && isFree(row) && !macTakesAll.value);
 const rows = computed<ScreenRow[]>(() => (parsed.value?.rows ?? []).filter((row) => !macOnly(row)));
 const barredRows = computed<ScreenRow[]>(() => (parsed.value?.rows ?? []).filter(macOnly));
 // A form of several questions or a review of answers is the Mac's; one question, single or multiple, is answered here.
-const answerable = computed(() => !!parsed.value && parsed.value.tabs.length === 0 && !parsed.value.review);
+// A form of several questions is answered a question at a time, its review last.
+const answerable = computed(() => !!parsed.value);
+const form = computed(() => (parsed.value?.tabs.length ?? 0) > 0);
+const review = computed(() => !!parsed.value?.review);
+/** A chat's card waiting here: answered as the chat answers it. */
+const chatCard = computed<ChatCard | null>(() => {
+  const first = got.value?.chat?.pending?.[0];
+  return first ? { requestId: String(first.request_id), request: first.request } : null;
+});
 const multi = computed(() => !!dlg.value?.multi || !!parsed.value?.multi);
 const freeN = computed(() => dlg.value?.free ?? parsed.value?.rows.find((row) => row.free)?.n ?? null);
 const isFree = (row: ScreenRow): boolean => row.free || row.n === freeN.value;
@@ -91,7 +111,11 @@ async function answer(keys: string[], detail: string): Promise<void> {
   sending.value = true;
   try {
     const done = await sign("wait.answer", { handle: props.handle, tab: g.dialog.tab, keys, print: g.dialog.print }, t("wait.answerTitle", { project: g.projectName }), detail);
-    if (done) {
+    if (done && form.value && !review.value) {
+      // A form's next question comes up in the tab: read it again, once it is drawn.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await load();
+    } else if (done) {
       toast(t("wait.sent", { project: g.projectName }), "run", t("wait.trace"));
       back();
     } else if (lastErr.value === "stale" || lastErr.value === "barred") {
@@ -177,10 +201,11 @@ const deny = (): void => void (no.value && answer([String(no.value.n)], detail.v
 const stop = (): void => void answer(["esc"], parsed.value?.question.slice(0, 80) || detail.value);
 
 const chosen = computed(() => rows.value.find((row) => row.n === picked.value) ?? null);
-const freeOn = computed(() => !multi.value && !!chosen.value && isFree(chosen.value));
+const freeRow = computed(() => rows.value.find((row) => isFree(row)) ?? null);
+const freeOn = computed(() => (multi.value ? !!freeRow.value && ticked.value.has(freeRow.value.n) : !!chosen.value && isFree(chosen.value)));
 const typed = computed(() => words.value.replace(/[\r\n]+/g, " ").trim());
 const canSend = computed(() => {
-  if (multi.value) return ticked.value.size > 0;
+  if (multi.value) return ticked.value.size > 0 && (!freeOn.value || !!typed.value);
   return !!chosen.value && (!isFree(chosen.value) || !!typed.value);
 });
 const tickN = computed(() => ticked.value.size);
@@ -200,8 +225,10 @@ function sendChoice(): void {
     // each once, and "submit" comes last.
     const keys: string[] = [];
     for (const row of rows.value) {
-      if (ticked.value.has(row.n) !== startTicks.value.has(row.n)) keys.push(String(row.n));
+      if (!isFree(row) && ticked.value.has(row.n) !== startTicks.value.has(row.n)) keys.push(String(row.n));
     }
+    // Its own words last, typed into their row: its digit, then the words.
+    if (freeOn.value && freeRow.value) keys.push(String(freeRow.value.n), `text:${typed.value}`);
     keys.push("submit");
     void answer(keys, about);
     return;
@@ -209,6 +236,26 @@ function sendChoice(): void {
   const row = chosen.value!;
   void answer(isFree(row) ? [String(row.n), `text:${typed.value}`] : [String(row.n)], about);
 }
+
+async function answerChat(what: Record<string, unknown>, title: string, detail: string): Promise<void> {
+  const g = got.value;
+  const open = chatCard.value;
+  if (!g?.chat || !open || sending.value) return;
+  sending.value = true;
+  try {
+    const done = await sign("wait.answer", { handle: props.handle, tab: g.chat.tab, request: open.requestId, answer: what }, title, `${g.projectName}${detail ? ` · ${detail}` : ""}`);
+    if (done) {
+      toast(t("wait.sent", { project: g.projectName }), "run", t("wait.trace"));
+      back();
+    } else if (lastErr.value === "gone") gone.value = true;
+  } finally {
+    sending.value = false;
+  }
+}
+
+/** A permission's other choices the phone may pick ("Yes, and don't ask again…"), by a Mac that takes them. */
+const extras = computed<ScreenRow[]>(() => (got.value?.kind === "permission" && mayAllow.value ? rows.value.filter((row) => row !== yes.value && !row.deny && !isFree(row)) : []));
+const reviewSend = computed(() => (review.value ? rows.value[0] ?? null : null));
 
 async function sendReply(): Promise<void> {
   const text = reply.value.trim();
@@ -246,13 +293,15 @@ const sub = computed(() => {
       <section data-h="card" :data-tone="agent" data-cut="6" class="pad col" style="gap:10px">
         <div style="display:flex;align-items:center;gap:9px"><AgentMark :agent="agent" :size="16" /><span class="strong-t" style="font-weight:600;font-size:15.5px;flex:1">{{ got.kind === "question" ? t("wait.asks") : t("wait.permission") }}</span><span class="mt faint-t" style="font-size:12.5px">{{ ago(waiting?.since, now) }}</span></div>
         <div v-if="got.kind === 'permission' && got.tool" class="lbl" style="padding:2px 0 0"><span lang="en">{{ got.tool }}</span></div>
-        <p v-if="got.kind === 'question'" class="p" style="color:var(--ink);font-size:15px">{{ parsed.question }}</p>
+        <div v-if="got.kind === 'question' && form" class="lbl" style="padding:2px 0 0"><span>{{ review ? t("wait.form.review") : t("wait.form.step", { n: (parsed.tab ?? 0) + 1, all: parsed.tabs.length }) }}</span><b v-if="!review && parsed.header">{{ parsed.header }}</b></div>
+        <p v-if="got.kind === 'question' && !review" class="p" style="color:var(--ink);font-size:15px">{{ parsed.question }}</p>
+        <div v-if="review && parsed.answers.length" class="scr" data-h="screen">{{ parsed.answers.join("\n") }}</div>
         <div v-if="got.kind === 'permission' && commandAlone" class="scr" data-h="screen">{{ parsed.command }}</div>
         <div v-else-if="got.kind === 'permission' && blindLines.length" class="scr" data-h="screen">{{ blindLines.join("\n") }}</div>
         <p v-if="got.kind === 'permission' && !mayAllow" class="p s" style="color:var(--ink)">{{ t("wait.unreadable") }}</p>
         <p v-if="got.kind === 'permission' && parsed.note" class="p s" style="color:var(--soft)">{{ parsed.note }}</p>
         <p v-if="got.kind === 'question' && multi" class="hint" style="margin:0">{{ t("wait.multiHint") }}<template v-if="tickN"> · {{ t("wait.pickedN", { n: tickN }) }}</template></p>
-        <div v-if="got.kind === 'question'" data-h="list" style="margin:2px -6px 0">
+        <div v-if="got.kind === 'question' && !review" data-h="list" style="margin:2px -6px 0">
           <div v-for="row in rows" :key="row.n" class="opt" data-h="row" :data-sel="(multi ? ticked.has(row.n) : picked === row.n) ? 1 : undefined" @click="multi ? toggle(row) : (picked = row.n)">
             <span data-h="check" :aria-checked="multi ? ticked.has(row.n) : picked === row.n"></span>
             <span class="optx"><span>{{ isFree(row) ? t("wait.other") : row.label }}</span><span v-if="row.description && !isFree(row)" class="optd">{{ row.description }}</span></span>
@@ -261,9 +310,9 @@ const sub = computed(() => {
         <label v-if="got.kind === 'question' && freeOn" data-h="field" class="fld" data-cut="5"><input v-model="words" :placeholder="t('wait.otherHint')" autocomplete="off" /></label>
         <div v-if="barredRows.length && canAnswer" class="col" style="gap:6px">
           <div data-h="list" style="margin:0 -6px">
-            <button v-for="row in barredRows" :key="row.n" type="button" class="r barred" data-h="row" disabled style="min-height:44px"><span class="faint-t" style="display:flex"><Icon name="lock" :size="15" /></span><span class="tx"><span class="nm" style="font-weight:500;font-size:13.5px">{{ row.label }}</span></span><span class="mt">{{ t("wait.barred") }}</span></button>
+            <button v-for="row in barredRows" :key="row.n" type="button" class="r barred" data-h="row" disabled style="min-height:44px"><span class="faint-t" style="display:flex"><Icon name="lock" :size="15" /></span><span class="tx"><span class="nm" style="font-weight:500;font-size:13.5px">{{ row.label }}</span></span><span class="mt">{{ macTakesAll ? t("wait.barred") : t("ask.newerShort") }}</span></button>
           </div>
-          <p class="hint" style="margin:0">{{ t("wait.barredHint") }}</p>
+          <p class="hint" style="margin:0">{{ macTakesAll ? t("wait.barredBlind") : t("ask.newer") }}</p>
         </div>
         <div class="enc"><Lock /><span>{{ t("wait.encrypted") }}</span></div>
       </section>
@@ -275,25 +324,43 @@ const sub = computed(() => {
       <template v-else-if="got.kind === 'permission'">
         <div class="col">
           <button v-if="yes && mayAllow" type="button" class="big wide" data-h="btn" data-primary :data-tone="agent" data-cut="6" :disabled="sending" @click="allow"><Icon name="shield" :size="17" />{{ t("wait.allowOnce") }}</button>
+          <button v-for="row in extras" :key="row.n" type="button" class="big wide extra" data-h="btn" data-cut="6" :disabled="sending" @click="answer([String(row.n)], detail)">{{ row.label }}</button>
           <div class="row2">
             <button v-if="no" type="button" class="big" data-h="btn" data-cut="6" :disabled="sending" @click="deny">{{ t("wait.deny") }}</button>
             <button type="button" class="big" data-h="btn" data-cut="6" :disabled="sending" @click="stop">{{ t("wait.esc") }}</button>
           </div>
         </div>
-        <p class="hint" style="padding:2px 4px 14px">{{ t("wait.permissionHint") }}</p>
+        <p class="hint" style="padding:2px 4px 14px">{{ macTakesAll ? t("wait.permissionHintAll") : t("wait.permissionHint") }}</p>
       </template>
+      <div v-else-if="review" class="row2" style="margin-bottom:16px">
+        <button type="button" class="big" data-h="btn" data-cut="6" :disabled="sending" @click="stop">{{ t("wait.esc") }}</button>
+        <button type="button" class="big" data-h="btn" data-primary :data-tone="agent" data-cut="6" :disabled="!reviewSend || sending" @click="reviewSend && answer([String(reviewSend.n)], '')"><Icon name="send" :size="16" />{{ t("wait.form.send") }}</button>
+      </div>
       <div v-else class="row2" style="margin-bottom:16px">
         <button type="button" class="big" data-h="btn" data-cut="6" :disabled="sending" @click="stop">{{ t("wait.esc") }}</button>
         <button type="button" class="big" data-h="btn" data-primary :data-tone="agent" data-cut="6" :disabled="!canSend || sending" @click="sendChoice"><Icon name="send" :size="16" />{{ t("wait.sendAnswer") }}</button>
       </div>
     </template>
 
-    <!-- A dialog the phone doesn't answer: a chat's card, a form, a multiple choice or one it can't read -->
+    <!-- A chat's card: answered here as the chat answers it -->
+    <template v-else-if="chatCard">
+      <section data-h="card" :data-tone="agent" data-cut="6" class="pad col" style="gap:10px">
+        <ChatAsk :key="chatCard.requestId" :card="chatCard" :tone="agent" :can="canAnswer && !sending" :full="macTakesAll" @answer="answerChat" />
+        <div class="enc"><Lock /><span>{{ t("wait.encrypted") }}</span></div>
+      </section>
+      <div class="sp"></div>
+      <section v-if="!canAnswer" data-h="card" data-cut="6" class="pad" style="display:flex;gap:10px;margin-bottom:14px">
+        <span class="faint-t" style="margin-top:2px"><Icon name="eye" :size="17" /></span>
+        <p class="p s" style="color:var(--ink)">{{ t("wait.watchOnly") }}</p>
+      </section>
+    </template>
+
+    <!-- A dialog the phone can't read -->
     <template v-else>
       <section data-h="card" :data-tone="agent" data-cut="6" class="pad col" style="gap:8px">
         <div style="display:flex;align-items:center;gap:9px"><AgentMark :agent="agent" :size="16" /><span class="strong-t" style="font-weight:600;font-size:15.5px;flex:1">{{ got.kind === "question" ? t("wait.asks") : t("wait.permission") }}</span><span class="mt faint-t" style="font-size:12.5px">{{ ago(waiting?.since, now) }}</span></div>
         <div v-if="got.tool" class="lbl" style="padding:2px 0 0"><span lang="en">{{ got.tool }}</span></div>
-        <p class="p s" style="color:var(--ink)">{{ got.dialog ? t("wait.cannotAnswer") : tab !== null && terminalRight !== "off" ? t("wait.inChat") : t("wait.onMac") }}</p>
+        <p class="p s" style="color:var(--ink)">{{ got.dialog ? t("wait.cantRead") : tab !== null && terminalRight !== "off" ? t("wait.inChat") : t("wait.onMac") }}</p>
       </section>
       <div class="sp"></div>
       <button v-if="tab !== null && terminalRight !== 'off'" type="button" class="big wide" data-h="btn" data-primary :data-tone="agent" data-cut="6" style="margin-bottom:16px" @click="go('tab', { id: tab })">{{ t("wait.openTab") }}</button>

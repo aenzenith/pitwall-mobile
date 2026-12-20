@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import Icon from "@pw/components/Icon.vue";
-import AgentMark from "@pw/components/AgentMark.vue";
 import ChatIcon from "@pw/window/chat/ChatIcon.vue";
+import ClaudeDot from "@pw/components/ClaudeDot.vue";
+import ChatAsk from "../parts/ChatAsk.vue";
 import Mic from "../parts/Mic.vue";
 import VoiceTake from "../parts/VoiceTake.vue";
 import { t } from "../lib/i18n";
 import { joined, useVoice } from "../lib/voice";
-import { ask, canWrite, onEv, sign } from "../lib/store";
-import { agentOf, applyFrame, isCardKind, newChat, paragraphs, pieces, targetOf, useGrant, type ChatCard, type ChatEntry } from "../lib/term";
+import { ask, canAnswer, canWrite, macTakesAll, onEv, sign, view } from "../lib/store";
+import { agentOf, applyFrame, isCardKind, newChat, paragraphs, pieces, setRunning, useGrant, type ChatCard, type ChatEntry } from "../lib/term";
 import type { TabRow } from "../lib/types";
 
 const props = defineProps<{ tab: TabRow }>();
@@ -37,7 +38,7 @@ function flush(): void {
   for (const part of queue) {
     if (part.seq <= last) continue;
     last = part.seq;
-    for (const frame of part.frames) applyFrame(model, frame, tools);
+    for (const frame of part.frames) applyFrame(model, frame, tools, true);
   }
   queue = [];
   if (stay) toBottom();
@@ -45,7 +46,7 @@ function flush(): void {
 
 async function open(): Promise<void> {
   failed.value = false;
-  const reply = await ask<{ frames: any[]; seq: number; cursor?: unknown; older?: unknown; pending?: { request_id: string; request: any }[] }>("chat.open", { tab: id });
+  const reply = await ask<{ frames: any[]; seq: number; cursor?: unknown; older?: unknown; pending?: { request_id: string; request: any }[]; turnBegan?: number | null }>("chat.open", { tab: id });
   if (!reply) {
     failed.value = true;
     return;
@@ -56,6 +57,8 @@ async function open(): Promise<void> {
   if (Array.isArray(reply.pending)) {
     model.pending.splice(0, model.pending.length, ...reply.pending.filter((each) => isCardKind(each?.request?.subtype)).map((each) => ({ requestId: String(each.request_id), request: each.request })));
   }
+  // When the turn under way began, as the Mac knows it (a Mac before this word: unknown, untimed).
+  if (model.running && typeof reply.turnBegan === "number" && reply.turnBegan > 0) model.turnBegan = reply.turnBegan;
   cursor.value = reply.cursor ?? null;
   last = reply.seq;
   ready = true;
@@ -93,7 +96,7 @@ const offs = [
     last = -1;
     model.entries.splice(0);
     model.pending.splice(0);
-    model.running = false;
+    setRunning(model, false, false);
     model.seen.clear();
     tools.clear();
     void open();
@@ -101,7 +104,7 @@ const offs = [
   onEv("chat-exit", (data: { tab: number }) => {
     if (data.tab === id) {
       ended.value = true;
-      model.running = false;
+      setRunning(model, false, false);
       void grant.end();
     }
   }),
@@ -135,74 +138,66 @@ watch(() => model.pending.length, () => toBottom());
 /* ---------- the card a request opens ---------- */
 
 const card = computed<ChatCard | null>(() => model.pending[0] ?? null);
-const isTool = computed(() => card.value?.request?.subtype === "can_use_tool");
-const isQuestion = computed(() => isTool.value && card.value?.request?.tool_name === "AskUserQuestion");
+// The phone answers a card with its terminal's write right (`chat.answer`), or, with Yanıtlar alone,
+// as the waiting screen does (`wait.answer`, by the session's handle there).
+const handle = computed(() => view.value?.waits.find((wait) => wait.tab === id && wait.kind !== "finished")?.handle ?? null);
+const mayAnswer = computed(() => canWrite.value || (canAnswer.value && !!handle.value));
 
-// What a permission card shows, whole: every field of the tool's input, none cut. A request whose
-// tool or input is not one of these shapes is not offered for Allow here: it is answered on the Mac.
-const PRIMITIVE = (value: unknown) => typeof value === "string" || typeof value === "number" || typeof value === "boolean";
-const SHAPES: Record<string, string[]> = {
-  Bash: ["command", "description", "timeout", "run_in_background", "dangerouslyDisableSandbox"],
-  Edit: ["file_path", "old_string", "new_string", "replace_all"],
-  MultiEdit: ["file_path", "edits"],
-  Write: ["file_path", "content"],
-  NotebookEdit: ["notebook_path", "new_source", "cell_id", "cell_type", "edit_mode"],
-  Read: ["file_path", "offset", "limit"],
-  Glob: ["pattern", "path"],
-  Grep: ["pattern", "path", "glob", "type", "output_mode", "-i", "-n", "-A", "-B", "-C", "multiline", "head_limit", "offset"],
-  WebFetch: ["url", "prompt"],
-  WebSearch: ["query", "allowed_domains", "blocked_domains"],
-};
-const EDIT_KEYS = ["old_string", "new_string", "replace_all"];
-
-type Part = { label: string; text: string; code: boolean };
-
-/** The fields of a request's input as parts, or null when its shape is not one the phone can show whole. */
-function shown(request: any): Part[] | null {
-  const input = request?.input;
-  const allowed = SHAPES[String(request?.tool_name ?? "")];
-  if (!allowed || !input || typeof input !== "object" || Array.isArray(input)) return null;
-  const keys = Object.keys(input);
-  if (!keys.length || keys.some((key) => !allowed.includes(key))) return null;
-  const parts: Part[] = [];
-  for (const key of keys) {
-    const value = input[key];
-    if (PRIMITIVE(value)) parts.push({ label: key, text: String(value), code: true });
-    else if (Array.isArray(value) && key !== "edits" && value.every((each) => typeof each === "string")) parts.push({ label: key, text: value.join("\n"), code: true });
-    else if (key === "edits" && Array.isArray(value) && value.length && value.every((edit) => edit && typeof edit === "object" && !Array.isArray(edit) && Object.keys(edit).every((k) => EDIT_KEYS.includes(k)) && typeof edit.old_string === "string" && typeof edit.new_string === "string")) {
-      value.forEach((edit: Record<string, unknown>, at: number) => {
-        parts.push({ label: `edits[${at + 1}].old_string`, text: String(edit.old_string), code: true });
-        parts.push({ label: `edits[${at + 1}].new_string`, text: String(edit.new_string), code: true });
-        if (edit.replace_all !== undefined) parts.push({ label: `edits[${at + 1}].replace_all`, text: String(edit.replace_all), code: true });
-      });
-    } else return null;
-  }
-  return parts;
-}
-// A command tool whose command is empty shows nothing to allow: Deny stays, Allow is not offered.
-const COMMAND_TOOLS = new Set(["Bash", "Shell", "shell", "local_shell", "exec_command"]);
-const blind = computed(() => {
-  const request = card.value?.request;
-  if (!isTool.value || isQuestion.value || !COMMAND_TOOLS.has(String(request?.tool_name ?? ""))) return false;
-  const input = request?.input ?? {};
-  return !String(input.command ?? input.cmd ?? "").trim();
-});
-const parts = computed(() => (isTool.value && !isQuestion.value ? shown(card.value?.request) : null));
-const questions = computed<string[]>(() => {
-  const list = card.value?.request?.input?.questions;
-  return Array.isArray(list) ? list.map((each: any) => String(each?.question ?? "")).filter(Boolean) : [];
-});
-
-async function answer(allow: boolean): Promise<void> {
+async function answer(what: Record<string, unknown>, title: string, detail: string): Promise<void> {
   const open = card.value;
   if (!open) return;
-  const what = allow ? { kind: "allow" } : { kind: "deny", message: "", interrupt: false };
-  const done = await sign("chat.answer", { tab: id, request: open.requestId, answer: what }, t(allow ? "term.chat.bio.allow" : "term.chat.bio.deny"), `${props.tab.projectName} · ${open.request.tool_name ?? ""} ${targetOf(open.request.input)}`.trim());
+  const said = `${props.tab.projectName}${detail ? ` · ${detail}` : ""}`;
+  const done = canWrite.value
+    ? await sign("chat.answer", { tab: id, request: open.requestId, answer: what }, title, said)
+    : handle.value
+      ? await sign("wait.answer", { handle: handle.value, tab: id, request: open.requestId, answer: what }, title, said)
+      : false;
   if (done) {
     const at = model.pending.findIndex((each) => each.requestId === open.requestId);
     if (at >= 0) model.pending.splice(at, 1);
   }
 }
+
+/* ---------- what the agent is at, over the composer ---------- */
+
+const tick = ref(Date.now());
+let ticker: ReturnType<typeof setInterval> | undefined;
+watch(
+  () => model.running,
+  (on) => {
+    clearInterval(ticker);
+    ticker = undefined;
+    tick.value = Date.now();
+    if (on) ticker = setInterval(() => (tick.value = Date.now()), 1000);
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => clearInterval(ticker));
+
+const PHASE_KEYS = { thinking: "term.chat.phase.thinking", writing: "term.chat.phase.writing", working: "term.chat.phase.working" } as const;
+// The turn's three words lie under the one shown, so the light sweeps one width as they change.
+const phaseWords = computed(() => Object.values(PHASE_KEYS).map((key) => t(key)));
+const phase = computed(() => (model.running && !card.value && !ended.value ? t(PHASE_KEYS[model.phase]) : null));
+const elapsed = computed(() => {
+  if (!model.turnBegan) return "";
+  const seconds = Math.max(0, Math.round((tick.value - model.turnBegan) / 1000));
+  return seconds < 60 ? t("term.chat.secs", { n: seconds }) : t("term.chat.mins", { m: Math.floor(seconds / 60), s: seconds % 60 });
+});
+const TASK_TOOLS = new Set(["Task", "Agent"]);
+const COMMAND_ROWS = new Set(["Bash", "Shell", "shell", "local_shell", "exec_command"]);
+const counts = computed(() => {
+  let tasks = 0;
+  let commands = 0;
+  const files = new Set<string>();
+  for (const entry of model.entries) {
+    if (entry.k !== "tool") continue;
+    if (TASK_TOOLS.has(entry.name)) tasks++;
+    else if (COMMAND_ROWS.has(entry.name)) commands++;
+    if (!entry.bad) for (const path of entry.paths) files.add(path);
+  }
+  return { tasks, files: files.size, commands };
+});
+const lineShown = computed(() => !!phase.value || counts.value.tasks + counts.value.files + counts.value.commands > 0);
 
 /* ---------- writing ---------- */
 
@@ -230,7 +225,7 @@ async function send(): Promise<void> {
   if (done) {
     text.value = "";
     grant.touch();
-    model.running = true;
+    setRunning(model, true, true);
     toBottom();
   }
 }
@@ -261,34 +256,30 @@ async function stop(): Promise<void> {
           </template>
         </div>
       </template>
-      <p v-if="model.running" class="hint" style="padding:0 6px;flex:none">{{ t("term.chat.running") }}</p>
+    </div>
+
+    <!-- What the agent is at, over the composer, as the Mac's chat draws it: the ring a working tab
+         has, a light sweeping over its words, how long the turn has run; and what the chat holds. -->
+    <div v-if="lineShown && !ended" class="cline" :data-agent="tone">
+      <div v-if="phase" class="cphase" role="status">
+        <ClaudeDot :live="{ phase: 'working', text: '' }" />
+        <span class="words shimmer">
+          <span v-for="each in phaseWords" :key="each" class="width" aria-hidden="true">{{ each }}</span>
+          <span class="text">{{ phase }}</span>
+          <span class="band" aria-hidden="true"><span class="lit">{{ phase }}</span></span>
+        </span>
+        <span v-if="elapsed" class="since">{{ elapsed }}</span>
+      </div>
+      <span style="flex:1"></span>
+      <span v-if="counts.tasks" class="cnt" :aria-label="t('term.chat.tasks', { n: counts.tasks })"><ChatIcon name="agent" :size="13" /><span class="word">{{ t("term.chat.tasks", { n: counts.tasks }) }}</span><span class="num">{{ counts.tasks }}</span></span>
+      <span v-if="counts.files" class="cnt" :aria-label="t('term.chat.files', { n: counts.files })"><ChatIcon name="pencil" :size="13" /><span class="word">{{ t("term.chat.files", { n: counts.files }) }}</span><span class="num">{{ counts.files }}</span></span>
+      <span v-if="counts.commands" class="cnt" :aria-label="t('term.chat.commands', { n: counts.commands })"><ChatIcon name="terminal" :size="13" /><span class="word">{{ t("term.chat.commands", { n: counts.commands }) }}</span><span class="num">{{ counts.commands }}</span></span>
     </div>
 
     <!-- a request of the agent's -->
-    <section v-if="card && !ended" data-h="card" :data-tone="tone" data-cut="6" class="pad col" style="gap:8px;flex:none;max-height:62%;overflow-y:auto">
-      <div style="display:flex;align-items:center;gap:9px">
-        <AgentMark v-if="tone" :agent="tone" :size="15" />
-        <span class="strong-t" style="font-weight:600;flex:1">{{ isQuestion ? t("term.dialog.asking") : t("term.dialog.permission") }}<template v-if="isTool && !isQuestion"> · <span lang="en">{{ card.request.tool_name }}</span></template></span>
-      </div>
-      <template v-if="isTool && !isQuestion">
-        <template v-if="parts">
-          <div v-for="(part, at) in parts" :key="at" class="col" style="gap:3px">
-            <div class="mono faint-t" style="font-size:11.5px"><span lang="en">{{ part.label }}</span></div>
-            <div class="scr" data-h="card" data-cut="4" style="font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:auto;max-height:none">{{ part.text }}</div>
-          </div>
-        </template>
-        <p v-if="card.request.decision_reason || card.request.description" class="p s" style="color:var(--ink)">{{ card.request.decision_reason || card.request.description }}</p>
-        <p v-if="!parts || blind" class="hint">{{ t("term.chat.onMac") }}</p>
-        <div v-if="parts && canWrite" class="row2">
-          <button type="button" class="big" data-h="btn" data-tone="bad" data-cut="6" @click="answer(false)">{{ t("term.chat.deny") }}</button>
-          <button v-if="!blind" type="button" class="big" data-h="btn" data-primary :data-tone="tone" data-cut="6" @click="answer(true)"><Icon name="shield" :size="16" />{{ t("term.chat.allow") }}</button>
-        </div>
-        <p v-else-if="parts" class="hint">{{ t("term.chat.needsWrite") }}</p>
-      </template>
-      <template v-else>
-        <p v-for="(question, at) in questions" :key="at" class="p s" style="color:var(--ink)">{{ question }}</p>
-        <p class="hint">{{ t("term.chat.onMac") }}</p>
-      </template>
+    <section v-if="card && !ended" data-h="card" :data-tone="tone" data-cut="6" class="pad" style="flex:none;max-height:62%;overflow-y:auto">
+      <ChatAsk :key="card.requestId" :card="card" :tone="tone" :can="mayAnswer" :full="macTakesAll" @answer="answer" />
+      <p v-if="!mayAnswer" class="hint" style="margin:8px 0 0">{{ t("term.chat.needsWrite") }}</p>
     </section>
 
     <p v-if="ended" class="hint" style="padding:2px 6px 8px;flex:none">{{ t("term.chat.ended") }}</p>
@@ -311,3 +302,40 @@ async function stop(): Promise<void> {
     <div v-else style="display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;padding:0 6px 12px;flex:none"><Icon name="eye" :size="16" />{{ t("term.watching") }}</div>
   </div>
 </template>
+
+<style scoped>
+/* The line over the composer (the Mac's chat's status line): its words cut first, the counts stay. */
+.cline { display: flex; align-items: center; gap: 12px; min-height: 24px; padding: 0 4px; flex: none; font-size: 13px; color: var(--muted); --tone-text: var(--claude-text); }
+.cline[data-agent="codex"] { --tone-text: var(--codex-text); --claude: var(--codex); }
+.cphase { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.cphase .words { display: grid; min-width: 0; overflow: hidden; }
+.cphase .words > .text, .cphase .words > .width { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cphase .words > .width { visibility: hidden; }
+.since { color: var(--faint); font-variant-numeric: tabular-nums; }
+.cnt { display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* A phone's line is narrow: the counts by their numbers, their words where the line has room. */
+.cline { container-type: inline-size; }
+.cnt .word { display: none; }
+@container (min-width: 470px) {
+  .cnt .word { display: inline; }
+  .cnt .num { display: none; }
+}
+
+/* The words dimmed, a band of their full colour sweeping over them: the same words seen through a
+   window that slides across while they slide back as far, so they stand still. Only transforms
+   move (the Mac's own, ChatView.vue's `.shimmer`). */
+.shimmer { position: relative; color: color-mix(in srgb, var(--tone-text) 50%, transparent); }
+.band { position: absolute; inset: 0; pointer-events: none; -webkit-mask: linear-gradient(90deg, transparent, #000 50%, transparent) 0 0 / 90% 100% no-repeat; mask: linear-gradient(90deg, transparent, #000 50%, transparent) 0 0 / 90% 100% no-repeat; animation: shimmer-band 2s linear infinite; }
+.lit { position: absolute; inset: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tone-text); animation: shimmer-lit 2s linear infinite; }
+@supports (mix-blend-mode: plus-lighter) {
+  .shimmer { isolation: isolate; }
+  .band { mix-blend-mode: plus-lighter; }
+  .lit { color: color-mix(in srgb, var(--tone-text) 50%, transparent); }
+}
+@keyframes shimmer-band { from { transform: translateX(-95%); } to { transform: translateX(105%); } }
+@keyframes shimmer-lit { from { transform: translateX(95%); } to { transform: translateX(-105%); } }
+@media (prefers-reduced-motion: reduce) {
+  .shimmer { color: var(--tone-text); }
+  .band { display: none; }
+}
+</style>
