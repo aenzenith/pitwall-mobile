@@ -6,6 +6,7 @@
   const q = new URLSearchParams(location.search);
   const scn = Object.assign({ level: 'manage', terminal: 'write', paired: true, status: 'up', lang: 'tr', via: '192.168.1.24', shells: true, delta: true }, window.__SCN__ || {});
   for (const [k, v] of q) if (k.startsWith('m_')) scn[k.slice(2)] = v === 'true' ? true : v === 'false' ? false : v;
+  if (scn.updAuto === false) localStorage.setItem('pitwall.update.auto', '0');
   const hello = { mac: 'MacBook Pro', level: scn.level, terminal: scn.terminal, shells: scn.shells, grant: { idle: 5, max: 30 }, lang: scn.lang, voice: scn.voice !== false };
   const linkState = () => ({ paired: scn.paired, mac: scn.paired ? 'MacBook Pro' : null, device: 'dev1', status: scn.status, via: scn.status === 'up' ? scn.via : null, hello: scn.status === 'up' ? hello : null });
   const sess = (handle, agent, state, since, tool, place, card, tab) => ({ handle, agent, state, since, tool: tool || null, place, card: card || null, cardId: card ? 'k5' : null, tab: tab ?? null });
@@ -158,6 +159,44 @@
       if (cmd === 'plugin:barcode-scanner|scan') return { content: 'pitwall:xx', format: 'QR_CODE' };
       if (cmd === 'plugin:barcode-scanner|check_permissions' || cmd === 'plugin:barcode-scanner|request_permissions') return { camera: (window.__SCN__ || {}).camera || 'granted' };
       if (cmd.startsWith('plugin:barcode-scanner|')) return { granted: true };
+      // The app's own updater (`pitupdate`): 1.0.0 installed; `upd` makes GitHub's newest 1.1.0
+      // (`updManifest`: 'none' a release without one, 'net' out of reach), `updPerm: false` Android's
+      // permission not given yet (`updPermDelay` ms before it answers), `updErr` the download's
+      // refusal, `updAuto: false` the switch off. `__MOCK__.updEvent(status)` is Android's word on the
+      // install (`waiting`, `cancelled`, `failed`).
+      if (cmd.startsWith('plugin:pitupdate|')) {
+        const name = cmd.slice('plugin:pitupdate|'.length);
+        const fail = (code) => { throw { code, message: code }; };
+        const latest = { version: scn.upd ? '1.1.0' : '1.0.0', code: scn.upd ? 1001000 : 1000000, apk: scn.upd ? 'Pitwall-1.1.0-arm64.apk' : 'Pitwall-1.0.0-arm64.apk', size: 16777216, sha256: 'ab'.repeat(32) };
+        log.push({ verb: 'upd.' + name, args: Object.fromEntries(Object.entries(args).filter(([k]) => k !== 'channel' || name === 'install')) });
+        if (name === 'installed') return { name: '1.0.0', code: 1000000 };
+        if (name === 'manifest') {
+          if (scn.updManifest === 'none') fail('notFound');
+          if (scn.updManifest === 'net') fail('network');
+          return { text: JSON.stringify(latest) };
+        }
+        if (name === 'download') {
+          const id = args.channel.id;
+          for (const [i, got] of [0, 6e6, 12e6].entries()) cbs[id] && cbs[id]({ index: i, message: { got, size: latest.size } });
+          await new Promise((r) => setTimeout(r, 150));
+          if (scn.updErr) fail(scn.updErr);
+          cbs[id] && cbs[id]({ index: 3, message: { got: latest.size, size: latest.size } });
+          return { ok: true };
+        }
+        if (name === 'can_install') {
+          if (scn.updPermDelay) await new Promise((r) => setTimeout(r, scn.updPermDelay));
+          return { ok: scn.updPerm !== false };
+        }
+        if (name === 'open_install_settings') { scn.updPerm = true; return; }
+        if (name === 'install') return { ok: true };
+        if (name === 'register_listener') {
+          window.__UPDL__ = args.handler.id;
+          let n = 0;
+          window.__MOCK__.updEvent = (status) => cbs[window.__UPDL__] && cbs[window.__UPDL__]({ index: n++, message: { status, code: 0 } });
+          return;
+        }
+        return;
+      }
       if (cmd === 'link_call' || cmd === 'link_act') {
         log.push({ verb: args.verb, args: args.args, signed: cmd === 'link_act', title: args.title, subtitle: args.subtitle });
         const f = H[args.verb];

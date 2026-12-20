@@ -9,6 +9,11 @@
 set -eu
 cd "$(dirname "$0")"
 [ -f ../dist/index.html ] || { echo "No ../dist: run npx vite build in the project first." >&2; exit 1; }
+# A page built with a test manifest (`VITE_PW_UPDATE_TEST`, src/lib/update.ts) asks GitHub nothing:
+# only a test build, one numbered by PW_VERSION, may carry it.
+if [ -z "${PW_VERSION:-}" ] && grep -rqsE 'apk\\?"[[:space:]]*:[[:space:]]*\\?"Pitwall-' ../dist/assets; then
+  echo "../dist carries a test manifest (VITE_PW_UPDATE_TEST): run npx vite build again without it." >&2; exit 1
+fi
 
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export NDK_HOME="${NDK_HOME:-$ANDROID_HOME/ndk/27.2.12479018}"
@@ -35,7 +40,9 @@ cargo build --locked --release --lib --target aarch64-linux-android --features "
 cd gen/android
 # Android's own version (Settings › Apps, and what an update is compared by) is tauri.conf.json's,
 # numbered as Tauri's CLI numbers it: Gradle reads app/tauri.properties, which only the CLI writes.
-version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' ../../tauri.conf.json | head -1)
+# PW_VERSION puts another number on a test build, so that the updater can be tried from an older
+# version to a newer one on a device; a release never sets it.
+version=${PW_VERSION:-$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' ../../tauri.conf.json | head -1)}
 code=$(echo "$version" | awk -F. '$0 ~ /^[0-9]+\.[0-9]+\.[0-9]+$/ { print $1 * 1000000 + $2 * 1000 + $3 }')
 [ -n "$code" ] || { echo "tauri.conf.json's version isn't major.minor.patch: $version" >&2; exit 1; }
 printf 'tauri.android.versionName=%s\ntauri.android.versionCode=%s\n' "$version" "$code" > app/tauri.properties
@@ -55,4 +62,6 @@ apk="$HOME/Downloads/Pitwall-$version-arm64.apk"
 "$tools/apksigner" sign --v4-signing-enabled false --ks "$HOME/.pitwall-android/pitwall-release.jks" --ks-key-alias pitwall \
   --ks-pass env:PW_KS_PASS --key-pass env:PW_KS_PASS --out "$apk" "$out/app-arm64-release-aligned.apk"
 "$tools/apksigner" verify --print-certs "$apk" | head -3
+# A release on GitHub (tag v<version>) carries this file alone: the app reads its version, size and
+# SHA-256 from GitHub's own word on the release.
 echo "$apk"

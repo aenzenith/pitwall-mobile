@@ -20,11 +20,14 @@ import Onboard from "./views/Onboard.vue";
 import States from "./views/States.vue";
 import TerminalList from "./views/TerminalList.vue";
 import TabView from "./views/TabView.vue";
+import UpdateSheet from "./parts/UpdateSheet.vue";
 import { boot, current, goRoot, link, onboarding, ready, root } from "./lib/store";
 import { followWords } from "./lib/push";
+import { followUpdates, sheetUp } from "./lib/update";
 
 onMounted(boot);
 followWords();
+followUpdates();
 
 const paired = computed(() => link.value.paired && !onboarding.value);
 const up = computed(() => link.value.status === "up");
@@ -68,5 +71,7 @@ const navOn = computed(() => (current.value?.name === "project" ? "projects" : c
       <Nav v-if="nav" :on="navOn" @go="goRoot" />
     </template>
   </div>
+  <!-- The update's sheet, over the app or the version screen; never over the lock or the first run. -->
+  <UpdateSheet v-if="ready && sheetUp && paired && (up || link.status === 'version')" />
   <Toasts />
 </template>

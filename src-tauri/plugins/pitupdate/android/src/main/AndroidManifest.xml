@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Hands a downloaded update to Android's installer; the user allows it once for Pitwall. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- From Android 12 on, lets the app update itself without the system's second confirmation
+         when the page asks for it (Android still decides; it may ask all the same). -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- The notice that says the update is in (Android 13 on asks the user once). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- The new version, once Android has put it in place of the old one, tells the user it is
+             in (only after an update the app asked for itself; see Replaced). -->
+        <receiver
+            android:name="com.aenzenith.pitupdate.Replaced"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

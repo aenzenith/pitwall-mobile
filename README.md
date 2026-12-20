@@ -24,7 +24,8 @@ can also speak: the Mac writes it down with its own speech model and puts the te
 The phone talks to the Pitwall on your Mac directly, over your local network or
 [Tailscale](https://tailscale.com). There is no server in between and no account. Notifications,
 if you turn them on, come through a [UnifiedPush](https://unifiedpush.org) app on the phone, such
-as ntfy: the Mac sends it an empty wake, and the phone asks the Mac itself what happened.
+as ntfy: the Mac sends it an empty wake, and the phone asks the Mac itself what happened. The one
+other request the app makes is to GitHub, for a newer version of itself (see [Updates](#updates)).
 
 ## How it stays safe
 
@@ -71,6 +72,22 @@ CE:BF:F8:1D:49:E8:25:7F:A3:A6:D9:F9:89:5C:86:D9:EF:F8:A1:F0:A2:EF:AF:5D:C5:CB:CB
 ```
 
 You can check a download with `apksigner verify --print-certs Pitwall-*.apk`.
+
+## Updates
+
+The app updates itself from this repository's releases. When it opens or comes back, at most every
+six hours, it asks GitHub's API for the latest release (its version, and its APK's size and the
+SHA-256 GitHub took of it) and asks for nothing else. A release needs nothing beside its APK. A newer version shows as a strip on the Overview and as a
+row in Settings › App. **Update** downloads the APK from the release, and before anything is
+installed the app checks its size and SHA-256, that it is Pitwall at a later version, and that it
+is signed with the same key as the app already installed; a file that fails any of these is
+deleted. Android asks once to let Pitwall install apps. On Android 12 and later the updates after
+that install without another question, and a notification says when one is done (if Pitwall may
+not post notifications yet, Android asks at the first update); earlier versions show Android's own
+confirmation each time. The request carries nothing of yours, and the automatic
+check can be turned off in Settings › App, where **Check now** looks when you ask.
+
+Version 1.0.0 has no updater, so the step from it to a later version is one manual install.
 
 ## Building from source
 

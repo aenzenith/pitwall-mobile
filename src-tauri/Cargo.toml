@@ -16,6 +16,7 @@ tauri = "2"
 tauri-plugin-barcode-scanner = "2"
 tauri-plugin-pitkeys = { path = "plugins/pitkeys" }
 tauri-plugin-pitvoice = { path = "plugins/pitvoice" }
+tauri-plugin-pitupdate = { path = "plugins/pitupdate" }
 pitwall-link = { path = "../../pitwall/src-tauri/link" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

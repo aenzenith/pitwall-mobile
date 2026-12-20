@@ -7,6 +7,7 @@ import { ago, clock, count, percent, span } from "../lib/format";
 import { t } from "../lib/i18n";
 import { ask, go, goRoot, now, view } from "../lib/store";
 import type { SessionRow } from "../lib/types";
+import { dismiss, megabytes, start, strip, update } from "../lib/update";
 
 const v = computed(() => view.value);
 const reds = computed(() => (v.value?.runs ?? []).filter((run) => run.run === "failed" && !run.hidden));
@@ -52,6 +53,12 @@ onMounted(async () => {
     <button type="button" data-h="btn" data-quiet data-cut="4" style="width:40px;height:40px" :aria-label="t('settings.title')" @click="go('settings')"><Icon name="settings" :size="19" /></button>
   </div>
   <div class="body scroll">
+    <section v-if="strip && update.latest" data-h="card" data-cut="6" style="display:flex;gap:10px;align-items:center;padding:8px 8px 8px 14px">
+      <span class="run-t" style="display:flex"><Icon name="download" :size="18" /></span>
+      <span style="flex:1;min-width:0"><span class="strong-t" style="font-weight:600;font-size:13.5px">{{ t("update.title", { version: update.latest.version }) }}</span><br /><span class="hint">{{ t("update.stripMeta", { size: megabytes(update.latest.size) }) }}</span></span>
+      <button type="button" data-h="btn" data-primary data-cut="4" style="height:34px;padding:0 14px" @click="start">{{ t("update.button") }}</button>
+      <button type="button" data-h="btn" data-quiet data-cut="4" style="width:34px;height:34px" :aria-label="t('update.dismiss')" @click="dismiss"><Icon name="close" :size="15" /></button>
+    </section>
     <section v-if="total" data-h="card" data-tone="claude" data-cut="6" class="pad" style="padding:8px 6px 6px">
       <div class="lbl" style="padding:4px 8px 6px"><span style="display:flex;gap:8px;align-items:center"><span data-h="dot" data-tone="claude" data-pulse></span>{{ t("home.waiting") }}</span><b>{{ total }}</b></div>
       <div data-h="list">

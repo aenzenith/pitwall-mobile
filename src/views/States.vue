@@ -7,7 +7,18 @@ import Spinner from "@pw/components/Spinner.vue";
 import { forget } from "../lib/mac";
 import { t } from "../lib/i18n";
 import { boot, lastErr, link, retry, unlock } from "../lib/store";
-defineProps<{ status: string }>();
+import { watch } from "vue";
+import { check, megabytes, newer, start, update } from "../lib/update";
+const props = defineProps<{ status: string }>();
+
+// A Mac that speaks a newer protocol: the newest release of the app is looked for at once.
+watch(
+  () => props.status,
+  (status) => {
+    if (status === "version") void check(true);
+  },
+  { immediate: true },
+);
 
 async function again(): Promise<void> {
   await forget().catch(() => undefined);
@@ -64,9 +75,16 @@ async function again(): Promise<void> {
     <div class="top"><div class="grow"><div class="ttl">{{ t("states.version") }}</div><div class="sub">{{ link.mac }}</div></div></div>
     <div class="center" style="flex:none;padding:26px 28px 18px"><span class="warn-t"><Icon name="download" :size="40" /></span><p class="p">{{ t("states.versionLead") }}</p></div>
     <div class="body">
-      <p class="p s" style="padding:0 4px">{{ t("states.versionHint") }}</p>
+      <section v-if="newer && update.latest" data-h="card" data-cut="6" class="pad">
+        <dl class="kv" style="margin:0"><dt>{{ t("update.newVersion") }}</dt><dd class="mono run-t">{{ update.latest.version }} · {{ megabytes(update.latest.size) }}</dd></dl>
+      </section>
+      <p class="p s" style="padding:0 4px">{{ newer ? t("update.keeps") : update.phase === "checking" ? t("update.checking") : update.unreached ? t("update.unreached") : t("states.versionHint") }}</p>
       <div class="sp"></div>
-      <div class="col" style="margin-bottom:18px"><button type="button" class="big wide" data-h="btn" data-primary data-cut="6" @click="retry">{{ t("states.retry") }}</button></div>
+      <div class="col" style="margin-bottom:18px">
+        <button v-if="newer" type="button" class="big wide" data-h="btn" data-primary data-cut="6" @click="start"><Icon name="download" :size="17" />{{ t("update.button") }}</button>
+        <button v-if="newer" type="button" class="big wide" data-h="btn" data-cut="6" @click="retry">{{ t("states.retry") }}</button>
+        <button v-else type="button" class="big wide" data-h="btn" data-primary data-cut="6" @click="retry">{{ t("states.retry") }}</button>
+      </div>
     </div>
   </template>
 

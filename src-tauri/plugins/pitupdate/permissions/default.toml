@@ -1,0 +1,16 @@
+[default]
+description = "The page may look for a newer version of the app, download it, hand it to Android's installer and ask leave to say when it is in."
+permissions = [
+  "allow-installed",
+  "allow-manifest",
+  "allow-download",
+  "allow-cancel",
+  "allow-can-install",
+  "allow-open-install-settings",
+  "allow-install",
+  "allow-forget",
+  "allow-register-listener",
+  "allow-remove-listener",
+  "allow-check-permissions",
+  "allow-request-permissions",
+]

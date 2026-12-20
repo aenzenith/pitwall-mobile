@@ -1,5 +1,5 @@
 {
   "identifier": "default",
   "windows": ["main"],
-  "permissions": ["core:default", "core:event:default", "barcode-scanner:default", "pitkeys:default", "pitvoice:default"]
+  "permissions": ["core:default", "core:event:default", "barcode-scanner:default", "pitkeys:default", "pitvoice:default", "pitupdate:default"]
 }

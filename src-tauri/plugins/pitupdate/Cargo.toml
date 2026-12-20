@@ -1,0 +1,15 @@
+[package]
+name = "tauri-plugin-pitupdate"
+version = "0.1.0"
+authors = [ "Mustafa Sarı" ]
+description = "The Pitwall phone app's own updates, without a store"
+edition = "2024"
+rust-version = "1.92"
+exclude = ["/examples", "/dist-js", "/guest-js", "/node_modules"]
+links = "tauri-plugin-pitupdate"
+
+[dependencies]
+tauri = { version = "2.13.1" }
+
+[build-dependencies]
+tauri-plugin = { version = "2.8.1", features = ["build"] }
