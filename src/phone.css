@@ -115,3 +115,10 @@ body { font: 14px/1.45 "Geist Variable", -apple-system, sans-serif; color: var(-
 .r.barred .mt { color: var(--faint); }
 .histlist { max-height: 44vh; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
 .histlist::-webkit-scrollbar { display: none; }
+/* A sheet never runs off the top of the screen: it stops under the status bar. A long list in it (the new
+   tab's projects) scrolls in its own place, and the rows and buttons around it stay in sight. */
+.bsheet { max-height: calc(100% - max(env(safe-area-inset-top, 0px), 8px) - 18px - var(--safe-b)); box-sizing: border-box; }
+.pickhost { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.pickhost > .r { flex-shrink: 0; }
+.picklist { flex: 0 1 auto; min-height: 0; max-height: 44vh; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.picklist::-webkit-scrollbar { display: none; }

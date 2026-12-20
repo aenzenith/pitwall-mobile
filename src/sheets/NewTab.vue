@@ -43,18 +43,18 @@ async function open(): Promise<void> {
       <button type="button" :class="{ on: pick === 'codex' }" :aria-pressed="pick === 'codex'" @click="pick = 'codex'"><AgentMark agent="codex" :size="13" />Codex</button>
       <button v-if="hello?.shells" type="button" :class="{ on: pick === 'shell' }" :aria-pressed="pick === 'shell'" @click="pick = 'shell'"><Icon name="terminal" :size="14" />{{ t("term.kind.shell") }}</button>
     </span>
-    <div data-h="list" style="margin:0 -4px">
+    <div class="pickhost" data-h="list" style="margin:0 -4px">
       <button type="button" class="r" data-h="row" style="min-height:44px" @click="picking = !picking">
         <span class="tx"><span class="nm" style="font-size:13.5px;font-weight:500">{{ t("term.new.where") }}</span></span>
         <span class="mt" style="color:var(--soft)">{{ chosen?.name ?? t("term.new.none") }}</span>
         <span class="chev"><Icon :name="picking ? 'chevron-down' : 'chevron'" :size="14" /></span>
       </button>
-      <template v-if="picking">
+      <div v-if="picking" class="picklist">
         <button v-for="project in projects" :key="project.key" type="button" class="r" data-h="row" style="min-height:40px;padding-left:22px" @click="where = project.key; picking = false">
           <span class="tx"><span class="nm" style="font-size:13.5px;font-weight:500">{{ project.name }}</span></span>
           <span v-if="project.key === where" class="run-t" style="display:flex"><Icon name="check" :size="15" /></span>
         </button>
-      </template>
+      </div>
       <label v-if="pick !== 'shell'" class="r" data-h="row" style="min-height:44px">
         <span class="tx"><span class="nm" style="font-size:13.5px;font-weight:500">{{ t("term.new.chat") }}</span></span>
         <input v-model="chat" type="checkbox" role="switch" data-h="switch" />

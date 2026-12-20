@@ -44,6 +44,8 @@
       { project: 'p1', projectName: 'kuzey-api', host: 'github', run: 'passed', pull: 'approved', hidden: false },
     ],
   };
+  // `many`: that many more projects, for the lists that must scroll rather than run off the screen.
+  for (let i = 1; i <= (Number(scn.many) || 0); i++) view.projects.push({ key: 'm' + i, name: 'proje-' + String(i).padStart(2, '0'), favourite: false, server: 'stopped', port: null, startedAt: null, issue: null, branch: 'main', ahead: 0, behind: 0, changed: 0, sessions: [], commands: [], upNext: 0, atWork: 0, review: 0, tabs: 0, muted: false });
   const dialogRows = [
     ' ──────────────────────────────────────────────', ' Bash command', '   Run the invoice tests', '╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌', '   php artisan test --filter=FaturaKdvTest', '╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌',
     ' Do you want to proceed?', ' ❯ 1. Yes', "   2. Yes, and always allow php artisan test", '   3. No', '', ' Esc to cancel · Tab to amend',
