@@ -10,4 +10,4 @@ Headless Chromium (Playwright's own, never Chrome.app) against the vite dev serv
 
 The blind-permission cases (`pdlg`: `blind`, `bare`, `numbered`) and `chat empty bash on mac` guard K3:
 the phone never offers Allow for what it can't show. Their dialog rows are made up; only Bash and
-Codex permissions have real fixtures (`src/lib/screenAsk.test.ts` in the desktop tree).
+Codex permissions have real fixtures (`src/pw/lib/screenAsk.test.ts`).

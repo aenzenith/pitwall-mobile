@@ -50,8 +50,9 @@ other request the app makes is to GitHub, for a newer version of itself (see [Up
   sees only when the phone is woken. The lock screen names a project only if you turn that on at
   both ends, and the key that asks for it can ask for nothing else.
 
-The code both ends share (Noise setup, framing, signatures and the table of rights) is the
-`pitwall-link` crate in the Pitwall repository.
+The code both ends speak (Noise setup, framing, signatures and the table of rights) is the
+`pitwall-link` crate. This repository holds its own copy of it in `src-tauri/link`, and a change
+to the protocol goes into the Pitwall repository's copy too.
 
 ## Install
 
@@ -91,13 +92,12 @@ Version 1.0.0 has no updater, so the step from it to a later version is one manu
 
 ## Building from source
 
-The app draws with the desktop app's own interface kit and shares its link crate, so it is built
-beside a checkout of Pitwall:
+The app holds everything it is built from: its copy of the desktop app's interface kit is in
+`src/pw`, and its copy of the link crate is in `src-tauri/link`.
 
 ```sh
-git clone https://github.com/aenzenith/pitwall
 git clone https://github.com/aenzenith/pitwall-mobile
-cd pitwall && npm ci && cd ../pitwall-mobile && npm ci
+cd pitwall-mobile && npm ci
 ```
 
 You need Node 22 or later, Rust with the `aarch64-linux-android` target, JDK 17, and the Android
@@ -115,6 +115,7 @@ default places there; set `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` when yours 
 
 - `cargo test --manifest-path src-tauri/Cargo.toml`: the link, against a stand-in Mac.
 - `npx vue-tsc --noEmit`: types.
+- `npx vitest run`: how a terminal's waiting dialog is read off its screen.
 - [`tools/harness`](tools/harness/README.md): the screens' behaviour in headless Chromium against a
   mocked Mac.
 
