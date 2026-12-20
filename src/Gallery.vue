@@ -12,6 +12,7 @@ import Delta from "./screens/Delta.vue";
 import Notif from "./screens/Notif.vue";
 import Mac from "./screens/Mac.vue";
 import Terms from "./screens/Terms.vue";
+import Update from "./screens/Update.vue";
 const s = new URLSearchParams(location.search).get("s") || "home";
 const map: Record<string, any> = {
   home: Home, "home-toast": Home, "home-calm": Home,
@@ -26,6 +27,8 @@ const map: Record<string, any> = {
   "mac-settings": Mac, "mac-pair": Mac,
   terms: Terms, "term-off": Terms, "term-new": Terms, "term-watch": Terms, "term-bio": Terms, "term-menu": Terms, "term-ended": Terms,
   "term-dialog": Terms, "term-write": Terms, "term-land": Terms, chat: Terms, "mac-term": Mac,
+  "upd-y1": Update, "upd-y1-home": Update, "upd-y2": Update, "upd-y3": Update, "upd-cur": Update, "upd-checking": Update,
+  "upd-get": Update, "upd-perm": Update, "upd-ready": Update, "upd-err-sign": Update, "upd-err-net": Update, "upd-oldver": States,
 };
 const C = map[s];
 const mac = s.startsWith("mac-");

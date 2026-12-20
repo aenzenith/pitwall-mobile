@@ -9,9 +9,15 @@ defineProps<{ s: string }>();
   <div class="top">
     <div class="grow"><div class="ttl">Genel bakış</div><div class="sub">MacBook Pro · 7 proje</div></div>
     <Conn :via="s === 'home-tail' ? 'tail' : 'lan'" />
-    <button type="button" data-h="btn" data-quiet data-cut="4" style="width:40px;height:40px"><Icon name="settings" :size="19" /></button>
+    <button type="button" data-h="btn" data-quiet data-cut="4" style="width:40px;height:40px;position:relative"><Icon name="settings" :size="19" /><span v-if="s === 'upd-y1-home'" data-h="dot" data-tone="run" style="position:absolute;top:7px;right:7px"></span></button>
   </div>
   <div class="body">
+    <section v-if="s === 'upd-y2'" data-h="card" data-cut="6" style="display:flex;gap:10px;align-items:center;padding:8px 8px 8px 14px">
+      <span class="run-t"><Icon name="download" :size="18" /></span>
+      <span style="flex:1;min-width:0"><span class="strong-t" style="font-weight:600;font-size:13.5px">Pitwall 1.1.0 hazır</span><br /><span class="hint">16 MB · eşleşme bozulmaz</span></span>
+      <button type="button" data-h="btn" data-primary data-cut="4" style="height:34px;padding:0 14px">Güncelle</button>
+      <button type="button" data-h="btn" data-quiet data-cut="4" style="width:34px;height:34px" aria-label="Kapat"><Icon name="close" :size="15" /></button>
+    </section>
     <section v-if="s !== 'home-calm'" data-h="card" data-tone="claude" data-cut="6" class="pad" style="padding:8px 6px 6px">
       <div class="lbl" style="padding:4px 8px 6px"><span style="display:flex;gap:8px;align-items:center"><span data-h="dot" data-tone="claude" data-pulse></span>Seni bekleyenler</span><b>4</b></div>
       <div data-h="list">

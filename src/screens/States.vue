@@ -80,6 +80,18 @@ defineProps<{ s: string }>();
     </div>
   </template>
 
+  <template v-else-if="s === 'upd-oldver'">
+    <div class="top"><div class="grow"><div class="ttl">Sürümler uyuşmuyor</div><div class="sub">MacBook Pro</div></div></div>
+    <div class="center" style="flex:none;padding:26px 28px 18px"><span class="warn-t"><Icon name="download" :size="40" /></span><p class="p">Mac'teki Pitwall telefonla daha yeni bir protokol konuşuyor. Bağlantı kurulmadı, hiçbir şey gönderilmedi.</p></div>
+    <div class="body">
+      <section data-h="card" data-cut="6" class="pad">
+        <dl class="kv" style="margin:0"><dt>Mac</dt><dd class="mono">Pitwall 1.50.0 · protokol 2</dd><dt>Telefon</dt><dd class="mono warn-t">1.0.0 · protokol 1</dd><dt>Yeni sürüm</dt><dd class="mono run-t">1.1.0 · 16 MB</dd></dl>
+      </section>
+      <p class="p s" style="padding:0 4px">Güncelleme eşleşmeyi bozmaz, anahtar telefonda kalır.</p>
+      <div class="sp"></div>
+      <div class="col" style="margin-bottom:18px"><button type="button" class="big wide" data-h="btn" data-primary data-cut="6"><Icon name="download" :size="17" />1.1.0'a güncelle</button></div>
+    </div>
+  </template>
   <template v-else-if="s === 'oldver'">
     <div class="top"><div class="grow"><div class="ttl">Sürümler uyuşmuyor</div><div class="sub">MacBook Pro</div></div></div>
     <div class="center" style="flex:none;padding:26px 28px 18px"><span class="warn-t"><Icon name="download" :size="40" /></span><p class="p">Mac'teki Pitwall telefonla daha yeni bir protokol konuşuyor. Bağlantı kurulmadı, hiçbir şey gönderilmedi.</p></div>
