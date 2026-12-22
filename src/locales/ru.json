@@ -72,6 +72,7 @@
   "kind.antigravity": "Antigravity · терминал",
   "kind.chat": "Claude · чат",
   "kind.codex-chat": "Codex · чат",
+  "kind.antigravity-chat": "Antigravity · чат",
   "place.pitwall": "На вкладке Pitwall",
   "place.terminal": "В терминале",
   "place.vscode": "В VS Code",

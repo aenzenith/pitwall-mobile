@@ -72,6 +72,7 @@
   "kind.antigravity": "Antigravity · 终端",
   "kind.chat": "Claude · 聊天",
   "kind.codex-chat": "Codex · 聊天",
+  "kind.antigravity-chat": "Antigravity · 聊天",
   "place.pitwall": "在 Pitwall 标签页中",
   "place.terminal": "在终端中",
   "place.vscode": "在 VS Code 中",

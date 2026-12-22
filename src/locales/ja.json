@@ -72,6 +72,7 @@
   "kind.antigravity": "Antigravity · ターミナル",
   "kind.chat": "Claude · チャット",
   "kind.codex-chat": "Codex · チャット",
+  "kind.antigravity-chat": "Antigravity · チャット",
   "place.pitwall": "Pitwallのタブ内",
   "place.terminal": "ターミナル内",
   "place.vscode": "VS Code内",

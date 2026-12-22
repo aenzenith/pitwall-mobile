@@ -72,6 +72,7 @@
   "kind.antigravity": "Antigravity · terminal",
   "kind.chat": "Claude · sohbet",
   "kind.codex-chat": "Codex · sohbet",
+  "kind.antigravity-chat": "Antigravity · sohbet",
   "place.pitwall": "Pitwall sekmesinde",
   "place.terminal": "Bir terminalde",
   "place.vscode": "VS Code'da",

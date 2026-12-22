@@ -20,9 +20,10 @@ const projects = computed(() => view.value?.projects ?? []);
 const where = ref<string | null>(defaultProject());
 const chosen = computed(() => projects.value.find((each) => each.key === where.value) ?? null);
 
-/** Antigravity runs in a terminal tab alone, and only once the Mac says it has it on. */
+/** Antigravity is offered only once the Mac says it has it on, and its chat once the Mac says it has one. */
 const antigravity = computed(() => !!hello.value?.agents?.includes("antigravity"));
-const kind = computed<TabKind>(() => (pick.value === "shell" ? "shell" : chat.value && pick.value !== "antigravity" ? (pick.value === "codex" ? "codex-chat" : "chat") : pick.value));
+const chats = computed(() => pick.value !== "shell" && (pick.value !== "antigravity" || !!hello.value?.chats?.includes("antigravity")));
+const kind = computed<TabKind>(() => (pick.value === "shell" || !chat.value || !chats.value ? pick.value : pick.value === "claude" ? "chat" : `${pick.value}-chat`));
 const tone = computed(() => (pick.value === "shell" ? undefined : pick.value));
 
 async function open(): Promise<void> {
@@ -58,7 +59,7 @@ async function open(): Promise<void> {
           <span v-if="project.key === where" class="run-t" style="display:flex"><Icon name="check" :size="15" /></span>
         </button>
       </div>
-      <label v-if="pick !== 'shell' && pick !== 'antigravity'" class="r" data-h="row" style="min-height:44px">
+      <label v-if="chats" class="r" data-h="row" style="min-height:44px">
         <span class="tx"><span class="nm" style="font-size:13.5px;font-weight:500">{{ t("term.new.chat") }}</span></span>
         <input v-model="chat" type="checkbox" role="switch" data-h="switch" />
       </label>

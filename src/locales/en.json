@@ -72,6 +72,7 @@
   "kind.antigravity": "Antigravity · terminal",
   "kind.chat": "Claude · chat",
   "kind.codex-chat": "Codex · chat",
+  "kind.antigravity-chat": "Antigravity · chat",
   "place.pitwall": "In a Pitwall tab",
   "place.terminal": "In a terminal",
   "place.vscode": "In VS Code",

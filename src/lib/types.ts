@@ -78,7 +78,7 @@ export type FuelRow = {
 
 export type LapsRow = { jobs: number; running: number; unread: number; failed: number };
 
-export type TabKind = "shell" | "claude" | "codex" | "antigravity" | "chat" | "codex-chat";
+export type TabKind = "shell" | "claude" | "codex" | "antigravity" | "chat" | "codex-chat" | "antigravity-chat";
 
 export type TabRow = {
   id: number;
@@ -132,6 +132,8 @@ export type Hello = {
   lang: string;
   /** The agents a new tab may be opened with, as the Mac has them on; an older Mac doesn't say. */
   agents?: string[];
+  /** The agents a new chat may be opened with; an older Mac doesn't say (Claude and Codex then). */
+  chats?: string[];
   /** Voice typing is on for this phone (Yanıtlar or more and its switch on the Mac); an older Mac doesn't say. */
   voice?: boolean;
   /** What the Mac takes of a phone's answers: 1 is everything its own window answers (a question's

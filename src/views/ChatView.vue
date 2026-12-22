@@ -338,6 +338,7 @@ async function stop(): Promise<void> {
 /* The line over the composer (the Mac's chat's status line): its words cut first, the counts stay. */
 .cline { display: flex; align-items: center; gap: 12px; min-height: 24px; padding: 0 4px; flex: none; font-size: 13px; color: var(--muted); --tone-text: var(--claude-text); }
 .cline[data-agent="codex"] { --tone-text: var(--codex-text); --claude: var(--codex); }
+.cline[data-agent="antigravity"] { --tone-text: var(--antigravity-text); --claude: var(--antigravity); }
 .cphase { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .cphase .words { display: grid; min-width: 0; overflow: hidden; }
 .cphase .words > .text, .cphase .words > .width { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

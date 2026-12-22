@@ -90,9 +90,9 @@ export function bufferText(term: Terminal): string {
 
 /* ---------- kinds and states ---------- */
 
-export const isChat = (kind: TabKind | undefined | null) => kind === "chat" || kind === "codex-chat";
+export const isChat = (kind: TabKind | undefined | null) => kind === "chat" || kind === "codex-chat" || kind === "antigravity-chat";
 export const agentOf = (kind: TabKind): Agent | null =>
-  kind === "claude" || kind === "chat" ? "claude" : kind === "codex" || kind === "codex-chat" ? "codex" : kind === "antigravity" ? "antigravity" : null;
+  kind === "claude" || kind === "chat" ? "claude" : kind === "codex" || kind === "codex-chat" ? "codex" : kind === "antigravity" || kind === "antigravity-chat" ? "antigravity" : null;
 export const agentName = (kind: TabKind) => {
   const agent = agentOf(kind);
   return agent ? nameOf(agent) : t("term.kind.shell");
