@@ -49,12 +49,15 @@ const crashed = computed(() => (v.value?.projects ?? []).filter((p) => p.server 
 const fuel = computed(() => {
   const rows = v.value?.fuel ?? [];
   const first = (agent: string) => rows.find((row) => row.agent === agent);
-  const list: { agent: "claude" | "codex"; label: string; pct: number }[] = [];
+  const list: { agent: "claude" | "codex" | "antigravity"; label: string; pct: number }[] = [];
   const claude = first("claude");
   const codex = first("codex");
   if (claude?.session != null) list.push({ agent: "claude", label: t("home.fuel.session"), pct: claude.session });
   if (claude?.week != null) list.push({ agent: "claude", label: t("home.fuel.week"), pct: claude.week });
   if (codex?.week != null) list.push({ agent: "codex", label: t("home.fuel.week"), pct: codex.week });
+  const antigravity = first("antigravity");
+  if (antigravity?.session != null) list.push({ agent: "antigravity", label: t("home.fuel.session"), pct: antigravity.session });
+  if (antigravity?.week != null) list.push({ agent: "antigravity", label: t("home.fuel.week"), pct: antigravity.week });
   return list;
 });
 const fuelRead = computed(() => Math.max(0, ...(v.value?.fuel ?? []).map((row) => row.read ?? 0)));

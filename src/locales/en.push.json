@@ -49,6 +49,7 @@
   "notify.event.server-crashed": "The server crashed.",
   "notify.event.fuel-high": "90% of the fuel is used.",
   "notify.event.codex-fuel-high": "90% of Codex's fuel is used.",
+  "notify.event.antigravity-fuel-high": "90% of Antigravity's fuel is used.",
   "notify.event.card-review": "A card is ready for review.",
   "notify.event.lap-done": "A lap finished.",
   "notify.event.lap-failed": "A lap failed.",

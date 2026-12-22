@@ -47,6 +47,7 @@
   "notify.event.server-crashed": "サーバーが落ちました。",
   "notify.event.fuel-high": "燃料を 90% 使用しました。",
   "notify.event.codex-fuel-high": "Codex の燃料を 90% 使用しました。",
+  "notify.event.antigravity-fuel-high": "Antigravity の燃料を 90% 使用しました。",
   "notify.event.card-review": "カードがレビュー待ちになりました。",
   "notify.event.lap-done": "ラップが終わりました。",
   "notify.event.lap-failed": "ラップが失敗しました。",

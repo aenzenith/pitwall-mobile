@@ -49,6 +49,7 @@
   "notify.event.server-crashed": "El servidor se cayó.",
   "notify.event.fuel-high": "Se gastó el 90 % del combustible.",
   "notify.event.codex-fuel-high": "Codex gastó el 90 % de su combustible.",
+  "notify.event.antigravity-fuel-high": "Antigravity gastó el 90 % de su combustible.",
   "notify.event.card-review": "Una tarjeta está lista para revisar.",
   "notify.event.lap-done": "Una vuelta terminó.",
   "notify.event.lap-failed": "Una vuelta falló.",

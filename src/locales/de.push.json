@@ -49,6 +49,7 @@
   "notify.event.server-crashed": "Der Server ist abgestürzt.",
   "notify.event.fuel-high": "Der Tank ist zu 90 % verbraucht.",
   "notify.event.codex-fuel-high": "Codex' Tank ist zu 90 % verbraucht.",
+  "notify.event.antigravity-fuel-high": "Antigravitys Tank ist zu 90 % verbraucht.",
   "notify.event.card-review": "Eine Karte ist bereit zur Prüfung.",
   "notify.event.lap-done": "Eine Runde ist fertig.",
   "notify.event.lap-failed": "Eine Runde ist fehlgeschlagen.",

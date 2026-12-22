@@ -6,6 +6,7 @@ import Back from "../parts/Back.vue";
 import Confirm from "../parts/Confirm.vue";
 import Conn from "../parts/Conn.vue";
 import { ago } from "../lib/format";
+import { agentOf } from "../lib/term";
 import { t } from "../lib/i18n";
 import { boardProject, canManage, go, goRoot, now, project, sign, view } from "../lib/store";
 import type { CommandRow } from "../lib/types";
@@ -94,8 +95,8 @@ function openBoard(): void {
         <section data-h="card" data-cut="6" style="padding:2px 6px">
           <div data-h="list">
             <button v-for="tab in tabs" :key="tab.id" type="button" class="r" data-h="row" style="min-height:46px" @click="go('tab', { id: tab.id })">
-              <span class="mk"><AgentMark v-if="tab.kind !== 'shell'" :agent="tab.kind.startsWith('codex') ? 'codex' : 'claude'" :size="14" /><span v-else class="faint-t"><Icon name="terminal" :size="16" /></span></span>
-              <span class="tx"><span class="nm" style="font-size:13.5px">{{ tab.name }}</span><span class="ln" :class="tab.state === 'permission' || tab.state === 'asking' ? (tab.kind.startsWith('codex') ? 'codex-t' : 'claude-t') : ''">{{ tabLine(tab) }}</span></span>
+              <span class="mk"><AgentMark v-if="tab.kind !== 'shell'" :agent="agentOf(tab.kind) ?? 'claude'" :size="14" /><span v-else class="faint-t"><Icon name="terminal" :size="16" /></span></span>
+              <span class="tx"><span class="nm" style="font-size:13.5px">{{ tab.name }}</span><span class="ln" :class="tab.state === 'permission' || tab.state === 'asking' ? `${agentOf(tab.kind) ?? 'claude'}-t` : ''">{{ tabLine(tab) }}</span></span>
               <span class="chev"><Icon name="chevron" :size="15" /></span>
             </button>
             <button v-for="s in loose" :key="s.handle" type="button" class="r" data-h="row" style="min-height:46px" @click="go('wait', { handle: s.handle })">

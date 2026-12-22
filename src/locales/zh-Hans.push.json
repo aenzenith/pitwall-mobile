@@ -47,6 +47,7 @@
   "notify.event.server-crashed": "服务器崩溃了。",
   "notify.event.fuel-high": "额度已用 90%。",
   "notify.event.codex-fuel-high": "Codex 的额度已用 90%。",
+  "notify.event.antigravity-fuel-high": "Antigravity 的额度已用 90%。",
   "notify.event.card-review": "一张卡片可以审阅了。",
   "notify.event.lap-done": "一个圈次完成了。",
   "notify.event.lap-failed": "一个圈次失败了。",

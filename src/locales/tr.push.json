@@ -49,6 +49,7 @@
   "notify.event.server-crashed": "Sunucu çöktü.",
   "notify.event.fuel-high": "Yakıt %90'ı geçti.",
   "notify.event.codex-fuel-high": "Codex'in yakıtı %90'ı geçti.",
+  "notify.event.antigravity-fuel-high": "Antigravity'nin yakıtı %90'ı geçti.",
   "notify.event.card-review": "Bir kart incelemeye geçti.",
   "notify.event.lap-done": "Bir tur bitti.",
   "notify.event.lap-failed": "Bir tur hata verdi.",

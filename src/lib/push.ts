@@ -62,6 +62,7 @@ const EVENTS = [
   "server-crashed",
   "fuel-high",
   "codex-fuel-high",
+  "antigravity-fuel-high",
   "card-review",
   "lap-done",
   "lap-failed",

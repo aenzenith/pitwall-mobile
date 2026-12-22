@@ -53,6 +53,7 @@
   "notify.event.server-crashed": "Сервер упал.",
   "notify.event.fuel-high": "Израсходовано 90 % топлива.",
   "notify.event.codex-fuel-high": "Codex израсходовал 90 % топлива.",
+  "notify.event.antigravity-fuel-high": "Antigravity израсходовал 90 % топлива.",
   "notify.event.card-review": "Карточка готова к проверке.",
   "notify.event.lap-done": "Круг завершился.",
   "notify.event.lap-failed": "Круг завершился с ошибкой.",
