@@ -4,6 +4,7 @@
 // a reply). Nothing here is kept: the dialog lives in this page's memory until it closes.
 import { computed, onMounted, ref, watch } from "vue";
 import Icon from "@pw/components/Icon.vue";
+import type { Agent } from "@pw/lib/types";
 import AgentMark from "@pw/components/AgentMark.vue";
 import Back from "../parts/Back.vue";
 import Lock from "../parts/Lock.vue";
@@ -20,7 +21,7 @@ import { joined, useVoice } from "../lib/voice";
 import { readScreenAsk, type ScreenAsk, type ScreenRow } from "@pw/lib/screenAsk";
 import type { ScreenDialog } from "../lib/types";
 
-type Got = { handle: string; kind: "permission" | "question" | "finished" | "blocked"; agent: "claude" | "codex"; project: string; projectName: string; tool: string | null; tab: number | null; dialog: ScreenDialog | null; chat?: { tab: number; pending: { request_id: string; request: any }[] } | null; last: string | null };
+type Got = { handle: string; kind: "permission" | "question" | "finished" | "blocked"; agent: Agent; project: string; projectName: string; tool: string | null; tab: number | null; dialog: ScreenDialog | null; chat?: { tab: number; pending: { request_id: string; request: any }[] } | null; last: string | null };
 
 const props = defineProps<{ handle: string }>();
 const got = ref<Got | null>(null);

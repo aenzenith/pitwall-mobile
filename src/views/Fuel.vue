@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import AgentMark from "@pw/components/AgentMark.vue";
 import Back from "../parts/Back.vue";
-import { ago, percent, when } from "../lib/format";
+import { agentName, ago, percent, when } from "../lib/format";
 import { t } from "../lib/i18n";
 import { now, view } from "../lib/store";
 import type { FuelRow } from "../lib/types";
@@ -19,7 +19,7 @@ const pct = (n: number): number => Math.round(n);
   <div class="body scroll">
     <template v-for="agent in (['claude', 'codex'] as const)" :key="agent">
       <template v-if="of(agent).length">
-        <div class="lbl"><span style="display:flex;gap:7px;align-items:center"><AgentMark :agent="agent" :size="12" />{{ agent === "claude" ? "Claude" : "Codex" }}</span><b v-if="agent === 'codex'">{{ t("fuel.lastRequest", { ago: ago(readOf(agent), now) }) }}</b></div>
+        <div class="lbl"><span style="display:flex;gap:7px;align-items:center"><AgentMark :agent="agent" :size="12" />{{ agentName(agent) }}</span><b v-if="agent === 'codex'">{{ t("fuel.lastRequest", { ago: ago(readOf(agent), now) }) }}</b></div>
         <section v-for="(row, i) in of(agent)" :key="row.account + i" data-h="card" :data-tone="i === 0 ? agent : undefined" data-cut="6" class="pad col" style="gap:4px">
           <span class="strong-t" style="font-weight:600">{{ row.account }}</span>
           <div v-if="row.session != null" class="fuelrow"><span class="who">{{ t("fuel.session") }}</span><span data-h="bar" data-max="100" :data-v="pct(row.session)" :data-tone="agent"></span><span class="v">{{ percent(row.session) }}</span><span v-if="row.sessionRefill" class="w">{{ t("fuel.refills", { at: when(row.sessionRefill) }) }}</span></div>

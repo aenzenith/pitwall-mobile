@@ -93,5 +93,11 @@ export function lapWhen(when: LapWhen | string | null | undefined): string {
 export function lapKind(job: Pick<LapRow, "kind" | "agent">): string {
   if (job.kind === "script") return t("laps.script");
   if (job.kind === "scriptAgent") return t(`laps.scriptAgent.${job.agent}`);
-  return job.agent === "claude" ? "Claude" : "Codex";
+  return agentName(job.agent);
+}
+
+/** An agent's name, a brand, the same in every language; one this app doesn't know yet as the Mac
+ *  names it. */
+export function agentName(agent: string): string {
+  return ({ claude: "Claude", codex: "Codex", antigravity: "Antigravity" } as Record<string, string>)[agent] ?? agent;
 }

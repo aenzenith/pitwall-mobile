@@ -6,7 +6,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import Icon from "@pw/components/Icon.vue";
 import AgentMark from "@pw/components/AgentMark.vue";
 import Sheet from "../parts/Sheet.vue";
-import { ago } from "../lib/format";
+import { agentName, ago } from "../lib/format";
 import { t } from "../lib/i18n";
 import { ask, canWrite, go, now, sign, view } from "../lib/store";
 import { defaultProject, phoneGrid } from "../lib/term";
@@ -73,7 +73,7 @@ async function resume(row: HistoryRow): Promise<void> {
         <span class="mk"><AgentMark :agent="row.agent" :size="15" /></span>
         <span class="tx">
           <span class="nm" style="font-size:14px;font-weight:500">{{ title(row) }}</span>
-          <span class="ln">{{ row.agent === "codex" ? "Codex" : "Claude" }}<template v-if="row.at"> · {{ ago(row.at, now) }}</template></span>
+          <span class="ln">{{ agentName(row.agent) }}<template v-if="row.at"> · {{ ago(row.at, now) }}</template></span>
         </span>
         <span class="chev"><Icon name="chevron" :size="14" /></span>
       </button>

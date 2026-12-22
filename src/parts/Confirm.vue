@@ -4,7 +4,7 @@
 import Icon from "@pw/components/Icon.vue";
 import { t } from "../lib/i18n";
 import Sheet from "./Sheet.vue";
-defineProps<{ title: string; body: string; button: string; tone?: "bad" | "claude" | "codex" | "run"; busy?: boolean }>();
+defineProps<{ title: string; body: string; button: string; tone?: "bad" | "claude" | "codex" | "antigravity" | "run"; busy?: boolean }>();
 defineEmits<{ (e: "ok"): void; (e: "close"): void }>();
 </script>
 <template>

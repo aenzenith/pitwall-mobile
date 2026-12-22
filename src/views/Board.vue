@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
+import { agentName } from "../lib/format";
+import type { Agent } from "@pw/lib/types";
 import Icon from "@pw/components/Icon.vue";
 import AgentMark from "@pw/components/AgentMark.vue";
 import Confirm from "../parts/Confirm.vue";
@@ -46,8 +48,8 @@ watch(key, load);
 watch(() => [current.value?.upNext, current.value?.atWork, current.value?.review], load);
 
 const label = (c: Column): string => (c !== "done" && counts.value[c] ? `${t(`board.col.${c}`)} ${counts.value[c]}` : t(`board.col.${c}`));
-const mark = (c: CardRow): "claude" | "codex" => c.agent;
-const who = (c: CardRow): string => (c.agent === "claude" ? "Claude" : "Codex");
+const mark = (c: CardRow): Agent => c.agent;
+const who = (c: CardRow): string => agentName(c.agent);
 
 async function add(): Promise<void> {
   if (!key.value || !title.value.trim() || busy.value) return;

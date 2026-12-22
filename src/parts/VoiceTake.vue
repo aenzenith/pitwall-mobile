@@ -7,7 +7,7 @@ import Lock from "./Lock.vue";
 import { t } from "../lib/i18n";
 import type { Voice } from "../lib/voice";
 
-const props = defineProps<{ voice: Voice; tone?: "claude" | "codex" }>();
+const props = defineProps<{ voice: Voice; tone?: "claude" | "codex" | "antigravity" }>();
 </script>
 
 <template>

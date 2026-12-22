@@ -38,7 +38,7 @@ function line(tab: TabRow): string {
   return parts.join(" · ");
 }
 const hot = (tab: TabRow) => (tab.state === "permission" || tab.state === "asking" || tab.state === "working") && !tab.resting;
-const tone = (tab: TabRow) => (hot(tab) ? (agentOf(tab.kind) === "codex" ? "codex-t" : "claude-t") : "");
+const tone = (tab: TabRow) => (hot(tab) ? `${agentOf(tab.kind) ?? "claude"}-t` : "");
 </script>
 
 <template>

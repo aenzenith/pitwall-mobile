@@ -1,6 +1,8 @@
 // What the Mac shows the phone (`view.sub`), as `pitwall-link/src/view.rs` writes it. Keep the two
 // in step: a field added there is added here.
 
+import type { Agent } from "@pw/lib/types";
+
 export type Level = "watch" | "answer" | "manage";
 export type TerminalRight = "off" | "watch" | "write";
 
@@ -8,7 +10,7 @@ export type SessionState = "working" | "asking" | "permission" | "finished" | "i
 
 export type SessionRow = {
   handle: string;
-  agent: "claude" | "codex";
+  agent: Agent;
   state: SessionState;
   since: number | null;
   tool: string | null;
@@ -55,7 +57,7 @@ export type WaitRow = {
   handle: string;
   project: string;
   projectName: string;
-  agent: "claude" | "codex";
+  agent: Agent;
   kind: "permission" | "question" | "finished" | "blocked";
   tool: string | null;
   since: number;
@@ -65,7 +67,7 @@ export type WaitRow = {
 };
 
 export type FuelRow = {
-  agent: "claude" | "codex";
+  agent: Agent;
   account: string;
   session: number | null;
   sessionRefill: number | null;
@@ -76,7 +78,7 @@ export type FuelRow = {
 
 export type LapsRow = { jobs: number; running: number; unread: number; failed: number };
 
-export type TabKind = "shell" | "claude" | "codex" | "chat" | "codex-chat";
+export type TabKind = "shell" | "claude" | "codex" | "antigravity" | "chat" | "codex-chat";
 
 export type TabRow = {
   id: number;
@@ -128,6 +130,8 @@ export type Hello = {
   shells: boolean;
   grant: { idle: number | null; max: number | null };
   lang: string;
+  /** The agents a new tab may be opened with, as the Mac has them on; an older Mac doesn't say. */
+  agents?: string[];
   /** Voice typing is on for this phone (Yanıtlar or more and its switch on the Mac); an older Mac doesn't say. */
   voice?: boolean;
   /** What the Mac takes of a phone's answers: 1 is everything its own window answers (a question's
@@ -156,7 +160,7 @@ export type ScreenDialog = {
 };
 
 /** One line of a project's terminal history (`tab.history`). */
-export type HistoryRow = { session: string; agent: "claude" | "codex"; title: string | null; at: number | null };
+export type HistoryRow = { session: string; agent: Agent; title: string | null; at: number | null };
 
 /** What the Rust side of the app says about the link. */
 export type LinkState = {
@@ -176,7 +180,7 @@ export type CardRow = {
   id: string;
   title: string;
   column: "next" | "work" | "review" | "done";
-  agent: "claude" | "codex";
+  agent: Agent;
   by: string | null;
   /** At most 400 characters in a list; whole in `card.get`. */
   note: string;
@@ -200,7 +204,7 @@ export type LapRow = {
   project: string | null;
   projectName: string | null;
   kind: "agent" | "scriptAgent" | "script";
-  agent: "claude" | "codex";
+  agent: Agent;
   when: LapWhen;
   paused: boolean;
   held: boolean;

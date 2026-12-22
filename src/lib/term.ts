@@ -5,7 +5,8 @@ import { computed, onUnmounted, reactive, ref, watch } from "vue";
 import { Terminal, type ITheme } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { t } from "./i18n";
-import { clock } from "./format";
+import { agentName as nameOf, clock } from "./format";
+import type { Agent } from "@pw/lib/types";
 import { ask, onEv, rights, sign, toast, view } from "./store";
 import type { TabKind, TabRow } from "./types";
 
@@ -90,8 +91,12 @@ export function bufferText(term: Terminal): string {
 /* ---------- kinds and states ---------- */
 
 export const isChat = (kind: TabKind | undefined | null) => kind === "chat" || kind === "codex-chat";
-export const agentOf = (kind: TabKind): "claude" | "codex" | null => (kind === "claude" || kind === "chat" ? "claude" : kind === "codex" || kind === "codex-chat" ? "codex" : null);
-export const agentName = (kind: TabKind) => (agentOf(kind) === "codex" ? "Codex" : agentOf(kind) === "claude" ? "Claude" : t("term.kind.shell"));
+export const agentOf = (kind: TabKind): Agent | null =>
+  kind === "claude" || kind === "chat" ? "claude" : kind === "codex" || kind === "codex-chat" ? "codex" : kind === "antigravity" ? "antigravity" : null;
+export const agentName = (kind: TabKind) => {
+  const agent = agentOf(kind);
+  return agent ? nameOf(agent) : t("term.kind.shell");
+};
 export const kindName = (kind: TabKind) => (kind === "shell" ? t("term.kind.shell") : isChat(kind) ? t("term.kind.chat") : t("term.kind.terminal"));
 /** A tab whose agent shows a dialog: raw keys are never written to it. */
 export const asks = (tab: TabRow | null | undefined) => tab?.state === "permission" || tab?.state === "asking";

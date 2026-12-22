@@ -10,7 +10,7 @@ import type { TabKind } from "../lib/types";
 
 const emit = defineEmits<{ (e: "close"): void; (e: "history", project: string | null): void }>();
 
-type Pick = "claude" | "codex" | "shell";
+type Pick = "claude" | "codex" | "antigravity" | "shell";
 const pick = ref<Pick>("claude");
 const chat = ref(false);
 const picking = ref(false);
@@ -20,7 +20,9 @@ const projects = computed(() => view.value?.projects ?? []);
 const where = ref<string | null>(defaultProject());
 const chosen = computed(() => projects.value.find((each) => each.key === where.value) ?? null);
 
-const kind = computed<TabKind>(() => (pick.value === "shell" ? "shell" : chat.value ? (pick.value === "codex" ? "codex-chat" : "chat") : pick.value));
+/** Antigravity runs in a terminal tab alone, and only once the Mac says it has it on. */
+const antigravity = computed(() => !!hello.value?.agents?.includes("antigravity"));
+const kind = computed<TabKind>(() => (pick.value === "shell" ? "shell" : chat.value && pick.value !== "antigravity" ? (pick.value === "codex" ? "codex-chat" : "chat") : pick.value));
 const tone = computed(() => (pick.value === "shell" ? undefined : pick.value));
 
 async function open(): Promise<void> {
@@ -41,6 +43,7 @@ async function open(): Promise<void> {
     <span data-h="seg" class="seg-wide" data-cut="5">
       <button type="button" :class="{ on: pick === 'claude' }" :aria-pressed="pick === 'claude'" @click="pick = 'claude'"><AgentMark agent="claude" :size="13" />Claude</button>
       <button type="button" :class="{ on: pick === 'codex' }" :aria-pressed="pick === 'codex'" @click="pick = 'codex'"><AgentMark agent="codex" :size="13" />Codex</button>
+      <button v-if="antigravity" type="button" :class="{ on: pick === 'antigravity' }" :aria-pressed="pick === 'antigravity'" @click="pick = 'antigravity'"><AgentMark agent="antigravity" :size="13" />Antigravity</button>
       <button v-if="hello?.shells" type="button" :class="{ on: pick === 'shell' }" :aria-pressed="pick === 'shell'" @click="pick = 'shell'"><Icon name="terminal" :size="14" />{{ t("term.kind.shell") }}</button>
     </span>
     <div class="pickhost" data-h="list" style="margin:0 -4px">
@@ -55,7 +58,7 @@ async function open(): Promise<void> {
           <span v-if="project.key === where" class="run-t" style="display:flex"><Icon name="check" :size="15" /></span>
         </button>
       </div>
-      <label v-if="pick !== 'shell'" class="r" data-h="row" style="min-height:44px">
+      <label v-if="pick !== 'shell' && pick !== 'antigravity'" class="r" data-h="row" style="min-height:44px">
         <span class="tx"><span class="nm" style="font-size:13.5px;font-weight:500">{{ t("term.new.chat") }}</span></span>
         <input v-model="chat" type="checkbox" role="switch" data-h="switch" />
       </label>

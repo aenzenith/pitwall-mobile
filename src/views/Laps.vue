@@ -7,6 +7,7 @@ import { t } from "../lib/i18n";
 import { lapKind, lapWhen, when } from "../lib/format";
 import { ask, canManage, go, sign, view } from "../lib/store";
 import type { LapRow } from "../lib/types";
+import type { Agent } from "@pw/lib/types";
 
 const jobs = ref<LapRow[]>([]);
 async function load(): Promise<void> {
@@ -37,7 +38,7 @@ function end(job: LapRow): { text: string; cls: string; dot?: string } {
   }
 }
 const line = (job: LapRow): string => [lapWhen(job.when), job.next && !job.paused ? t("laps.next", { at: when(job.next) }) : "", job.kind !== "agent" ? lapKind(job) : ""].filter(Boolean).join(" · ");
-const agentOf = (job: LapRow): "claude" | "codex" => job.agent;
+const agentOf = (job: LapRow): Agent => job.agent;
 
 async function resume(job: LapRow): Promise<void> {
   // A job an agent's script holds is let go on the Mac, beside its script: the Mac answers "refused".

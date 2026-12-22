@@ -32,7 +32,7 @@ body { font: 14px/1.45 "Geist Variable", -apple-system, sans-serif; color: var(-
 .r .mt2 { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
 .r .mt2 .pl { font-size: 11px; color: var(--faint); white-space: nowrap; }
 .mk { width: 22px; display: flex; justify-content: center; flex: none; }
-.claude-t { color: var(--claude-text); } .codex-t { color: var(--codex-text); } .run-t { color: var(--run-text); } .bad-t { color: var(--bad-text); } .warn-t { color: var(--warn-text); } .lap-t { color: var(--lap-text); } .faint-t { color: var(--faint); } .strong-t { color: var(--strong); }
+.claude-t { color: var(--claude-text); } .codex-t { color: var(--codex-text); } .antigravity-t { color: var(--antigravity-text); } .run-t { color: var(--run-text); } .bad-t { color: var(--bad-text); } .warn-t { color: var(--warn-text); } .lap-t { color: var(--lap-text); } .faint-t { color: var(--faint); } .strong-t { color: var(--strong); }
 .p { color: var(--muted); font-size: 13.5px; margin: 0; line-height: 1.5; }
 .p.s { font-size: 12.5px; }
 .mono { font-family: "Geist Mono Variable", monospace; }
@@ -44,7 +44,7 @@ body { font: 14px/1.45 "Geist Variable", -apple-system, sans-serif; color: var(-
 .nav { flex: none; margin: 0 10px 12px; display: flex !important; height: 62px !important; padding: 4px !important; }
 .nav > button { flex: 1; height: 54px !important; flex-direction: column; justify-content: center; gap: 5px !important; font-size: 11px !important; padding: 0 !important; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; font-size: 12px; color: var(--soft); white-space: nowrap; }
-.chip.run { color: var(--run-text); } .chip.warn { color: var(--warn-text); } .chip.bad { color: var(--bad-text); } .chip.lap { color: var(--lap-text); } .chip.claude { color: var(--claude-text); } .chip.codex { color: var(--codex-text); }
+.chip.run { color: var(--run-text); } .chip.warn { color: var(--warn-text); } .chip.bad { color: var(--bad-text); } .chip.lap { color: var(--lap-text); } .chip.claude { color: var(--claude-text); } .chip.codex { color: var(--codex-text); } .chip.antigravity { color: var(--antigravity-text); }
 .fuelrow { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 10px; padding: 6px 4px; font-size: 12.5px; }
 .fuelrow .who { display: flex; gap: 6px; align-items: center; color: var(--soft); }
 .fuelrow [data-h="bar"] { height: 6px; }

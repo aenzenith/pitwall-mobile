@@ -14,7 +14,7 @@ import type { ChatCard } from "../lib/term";
  * lets the agent go on unasked) is shown locked, as in a terminal's dialog (K3: nothing allowed
  * blind, nothing kept for later).
  */
-const props = defineProps<{ card: ChatCard; tone?: "claude" | "codex"; can: boolean; full: boolean; layout?: "steps" | "stack" }>();
+const props = defineProps<{ card: ChatCard; tone?: "claude" | "codex" | "antigravity"; can: boolean; full: boolean; layout?: "steps" | "stack" }>();
 const emit = defineEmits<{ answer: [answer: Record<string, unknown>, title: string, detail: string] }>();
 
 const request = computed(() => props.card.request ?? {});
