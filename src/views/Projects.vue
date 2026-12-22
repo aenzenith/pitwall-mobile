@@ -55,7 +55,7 @@ const order = (s: SessionRow): number => ({ permission: 0, asking: 1, finished: 
           <span class="tx"><span class="nm">{{ p.name }}</span><span class="ln" :class="{ 'bad-t': p.server === 'crashed' }">{{ line(p) }}</span></span>
           <span v-if="lead(p)" style="display:flex;gap:6px;align-items:center" :class="lead(p)!.cls"><AgentMark :agent="lead(p)!.s.agent" :size="13" /><span class="mt" :class="lead(p)!.cls">{{ lead(p)!.text }}</span></span>
         </button>
-        <p v-if="!rows.length" class="p s" style="padding:14px 10px">{{ t("projects.none") }}</p>
+        <p v-if="!rows.length" class="p s" style="padding:14px 10px">{{ t(view ? "projects.none" : "common.loading") }}</p>
       </div>
     </section>
   </div>

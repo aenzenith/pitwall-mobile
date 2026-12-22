@@ -196,6 +196,8 @@
   "wait.multiHint": "İstediğin her cevabı işaretle, sonra hepsini birlikte gönder.",
   "wait.pickedN": "{n} işaretli",
   "wait.openTab": "Sekmeyi aç",
+  "wait.failed": "Mac bunu şu an okuyamadı. Hâlâ seni bekliyor olabilir.",
+  "wait.elsewhere": "Bu oturum Pitwall'ın bir sekmesinde çalışmıyor, bu yüzden yanıtı çalıştığı yerde yazarsın.",
   "wait.gone": "Bu artık seni beklemiyor.",
   "wait.last": "Son sözü",
   "wait.blocked": "Otomatik kip engelledi",

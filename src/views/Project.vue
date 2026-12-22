@@ -17,6 +17,8 @@ const ISSUES = ["crashed", "error", "unresponsive"];
 const p = computed(() => project(props.keyName));
 const tabs = computed(() => (view.value?.tabs ?? []).filter((tab) => tab.project === props.keyName));
 const loose = computed(() => (p.value?.sessions ?? []).filter((s) => s.tab === null));
+// Only a session that waits has a page of its own (`wait.get`).
+const waits = (handle: string): boolean => (view.value?.waits ?? []).some((wait) => wait.handle === handle);
 const run = computed(() => (view.value?.runs ?? []).find((r) => r.project === props.keyName) ?? null);
 const up = computed(() => p.value?.server === "running" || p.value?.server === "starting");
 
@@ -99,11 +101,11 @@ function openBoard(): void {
               <span class="tx"><span class="nm" style="font-size:13.5px">{{ tab.name }}</span><span class="ln" :class="tab.state === 'permission' || tab.state === 'asking' ? `${agentOf(tab.kind) ?? 'claude'}-t` : ''">{{ tabLine(tab) }}</span></span>
               <span class="chev"><Icon name="chevron" :size="15" /></span>
             </button>
-            <button v-for="s in loose" :key="s.handle" type="button" class="r" data-h="row" style="min-height:46px" @click="go('wait', { handle: s.handle })">
+            <component :is="waits(s.handle) ? 'button' : 'div'" v-for="s in loose" :key="s.handle" :type="waits(s.handle) ? 'button' : undefined" class="r" data-h="row" style="min-height:46px" @click="waits(s.handle) && go('wait', { handle: s.handle })">
               <span class="mk"><AgentMark :agent="s.agent" :size="14" /></span>
               <span class="tx"><span class="nm" style="font-size:13.5px">{{ t(`place.${s.place}`) }}</span><span class="ln">{{ sessionLine(s) }}</span></span>
-              <span class="chev"><Icon name="chevron" :size="15" /></span>
-            </button>
+              <span v-if="waits(s.handle)" class="chev"><Icon name="chevron" :size="15" /></span>
+            </component>
           </div>
         </section>
       </template>
@@ -116,6 +118,10 @@ function openBoard(): void {
       </section>
     </div>
     <Confirm v-if="sure" :title="t(sure === 'stop' ? 'project.stopAsk' : 'project.restartAsk', { name: p.name })" :body="t(sure === 'stop' ? 'project.stopBody' : 'project.restartBody')" :button="t(sure === 'stop' ? 'project.stopButton' : 'project.restartButton')" :tone="sure === 'stop' ? 'bad' : 'claude'" :busy="busy" @ok="server(sure!)" @close="sure = null" />
+  </template>
+  <template v-else-if="!view">
+    <Back title="" />
+    <div class="center"><p class="p">{{ t("common.loading") }}</p></div>
   </template>
   <template v-else>
     <Back :title="t('project.gone')" />

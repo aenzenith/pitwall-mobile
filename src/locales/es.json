@@ -223,6 +223,8 @@
     "other": "{n} marcadas"
   },
   "wait.openTab": "Abrir la pestaña",
+  "wait.failed": "El Mac no pudo leer esto ahora mismo. Puede que todavía te esté esperando.",
+  "wait.elsewhere": "Esta sesión no se ejecuta en una pestaña de Pitwall, así que respondes donde se ejecuta.",
   "wait.gone": "Esto ya no te está esperando.",
   "wait.last": "Últimas palabras",
   "wait.blocked": "Bloqueado por el modo automático",

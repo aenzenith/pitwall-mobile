@@ -2,7 +2,7 @@
 // What waits on the user: a permission or a question (its dialog read off the tab's screen by the
 // Mac, answered by the keys picked, with the dialog's fingerprint) or a finished turn (its last words,
 // a reply). Nothing here is kept: the dialog lives in this page's memory until it closes.
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import Icon from "@pw/components/Icon.vue";
 import type { Agent } from "@pw/lib/types";
 import AgentMark from "@pw/components/AgentMark.vue";
@@ -13,10 +13,9 @@ import VoiceTake from "../parts/VoiceTake.vue";
 import { ago } from "../lib/format";
 import { t } from "../lib/i18n";
 import { md } from "../lib/md";
-import { back, canAnswer, go, lastErr, macTakesAll, now, sign, terminalRight, toast, view } from "../lib/store";
+import { back, canAnswer, go, lastErr, leaver, macTakesAll, now, probe, sign, terminalRight, toast, view } from "../lib/store";
 import ChatAsk from "../parts/ChatAsk.vue";
 import type { ChatCard } from "../lib/term";
-import { ask as macAsk } from "../lib/store";
 import { joined, useVoice } from "../lib/voice";
 import { readScreenAsk, type ScreenAsk, type ScreenRow } from "@pw/lib/screenAsk";
 import type { ScreenDialog } from "../lib/types";
@@ -24,8 +23,11 @@ import type { ScreenDialog } from "../lib/types";
 type Got = { handle: string; kind: "permission" | "question" | "finished" | "blocked"; agent: Agent; project: string; projectName: string; tool: string | null; tab: number | null; dialog: ScreenDialog | null; chat?: { tab: number; pending: { request_id: string; request: any }[] } | null; last: string | null };
 
 const props = defineProps<{ handle: string }>();
+const leave = leaver();
 const got = ref<Got | null>(null);
 const gone = ref(false);
+/** The Mac didn't say what waits here (not that nothing does): it can be asked again. */
+const failed = ref(false);
 const stale = ref(false);
 const sending = ref(false);
 const picked = ref<number | null>(null);
@@ -45,7 +47,8 @@ const litGuess = (rows: string[]) => (row: number): string => {
   if (rows.some((line) => /\bSubmit answers\b/.test(line))) return named.find((each) => /^✔\s*Submit$/.test(each)) ?? "";
   return named.find((each) => /^☐/.test(each)) ?? "";
 };
-const parsed = computed<ScreenAsk | null>(() => (dlg.value ? readScreenAsk(dlg.value.rows, got.value?.kind === "question", litGuess(dlg.value.rows)) : null));
+// The Mac found the dialog; one up to 1.45.0 sends it without its foot.
+const parsed = computed<ScreenAsk | null>(() => (dlg.value ? readScreenAsk(dlg.value.rows, got.value?.kind === "question", litGuess(dlg.value.rows), true) : null));
 const barred = computed(() => new Set(dlg.value?.barred ?? []));
 // What the phone can pick, and what it only shows: "always allow" and its kin are never picked from here.
 // In a multiple choice the "Type something" row is the Mac's too: its words can't go with the boxes.
@@ -93,17 +96,81 @@ watch(
   { immediate: true },
 );
 
-async function load(): Promise<void> {
-  const reply = await macAsk<Got>("wait.get", { handle: props.handle });
-  if (reply) got.value = reply;
-  else gone.value = true;
-  if (reply) ticked.value = new Set(startTicks.value);
-}
-onMounted(load);
-// What it waited on was dealt with (on the Mac, or by this phone): nothing left to show.
-watch(waiting, (now_, was) => {
-  if (was && !now_ && !sending.value) gone.value = true;
+// Which wait of this session the Mac's view shows now: another of it (the next dialog, or the turn's
+// end) is another to read. "" while it waits on nothing.
+const wait = computed(() => {
+  const w = waiting.value;
+  return w ? [w.kind, w.tool ?? "", w.since, w.tab ?? ""].join("|") : "";
 });
+let read: string | null = null;
+let reading = 0;
+let away = 0;
+onBeforeUnmount(() => {
+  reading = -1;
+  window.clearTimeout(away);
+});
+
+function take(next: Got): void {
+  got.value = next;
+  gone.value = failed.value = false;
+}
+
+async function load(): Promise<void> {
+  if (reading < 0) return;
+  const mine = ++reading;
+  read = wait.value;
+  failed.value = false;
+  const reply = await probe<Got>("wait.get", { handle: props.handle });
+  if (mine !== reading) return;
+  if (reply.data) take(reply.data);
+  else if (reply.err === "gone") {
+    gone.value = true;
+    read = null;
+  } else failed.value = true;
+}
+
+/** Follows the Mac's view: a wait that changed is read again, one dealt with is over. A dialog that
+ * gives way to the next is gone for a moment, which is no end. */
+function follow(): void {
+  window.clearTimeout(away);
+  if (!view.value || sending.value) return;
+  if (wait.value) {
+    if (wait.value !== read) void load();
+  } else if (read) {
+    away = window.setTimeout(() => {
+      if (wait.value || sending.value || !view.value) return;
+      gone.value = true;
+      read = null;
+    }, 700);
+  }
+}
+watch(wait, follow);
+// Read once the Mac's view is here: it names the sessions a `wait.get` may ask of.
+watch(
+  () => view.value !== null,
+  (there) => {
+    if (there && !got.value) void load();
+  },
+  { immediate: true },
+);
+
+/** The form's next question, once the tab has drawn it over the one of `print`. */
+async function nextOf(print: string): Promise<void> {
+  const mine = ++reading;
+  for (const until = Date.now() + 4000; ; ) {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    if (mine !== reading) return;
+    const reply = await probe<Got>("wait.get", { handle: props.handle });
+    if (mine !== reading) return;
+    const other = reply.data?.dialog && reply.data.dialog.print !== print;
+    if (!other && Date.now() < until) continue;
+    read = wait.value;
+    if (reply.data) take(reply.data);
+    else if (reply.err === "gone") gone.value = true;
+    else failed.value = true;
+    return;
+  }
+}
 
 /** Signs `wait.answer` with the keys as tokens (see the protocol): "1".."9", "text:<words>", "esc", "submit". */
 async function answer(keys: string[], detail: string): Promise<void> {
@@ -112,23 +179,23 @@ async function answer(keys: string[], detail: string): Promise<void> {
   sending.value = true;
   try {
     const done = await sign("wait.answer", { handle: props.handle, tab: g.dialog.tab, keys, print: g.dialog.print }, t("wait.answerTitle", { project: g.projectName }), detail);
+    if (done) stale.value = false;
     if (done && form.value && !review.value) {
-      // A form's next question comes up in the tab: read it again, once it is drawn.
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      await load();
+      await nextOf(g.dialog.print);
     } else if (done) {
       toast(t("wait.sent", { project: g.projectName }), "run", t("wait.trace"));
-      back();
+      leave();
     } else if (lastErr.value === "stale" || lastErr.value === "barred") {
       // A dialog that changed under the user's thumb: nothing was written, and the new one is shown.
       stale.value = true;
       await load();
     } else if (lastErr.value === "gone") {
-      gone.value = true;
+      await load();
     }
     // Any other refusal (the fingerprint, the right, the guard) was told in a toast; the dialog stays as it was.
   } finally {
     sending.value = false;
+    follow();
   }
 }
 
@@ -247,10 +314,14 @@ async function answerChat(what: Record<string, unknown>, title: string, detail: 
     const done = await sign("wait.answer", { handle: props.handle, tab: g.chat.tab, request: open.requestId, answer: what }, title, `${g.projectName}${detail ? ` · ${detail}` : ""}`);
     if (done) {
       toast(t("wait.sent", { project: g.projectName }), "run", t("wait.trace"));
-      back();
-    } else if (lastErr.value === "gone") gone.value = true;
+      leave();
+    } else if (["stale", "refused", "gone"].includes(lastErr.value ?? "")) {
+      // The card was answered elsewhere, or went with its turn: what waits now is shown.
+      await load();
+    }
   } finally {
     sending.value = false;
+    follow();
   }
 }
 
@@ -266,8 +337,8 @@ async function sendReply(): Promise<void> {
   sending.value = false;
   if (done) {
     toast(t("wait.replied"));
-    back();
-  }
+    leave();
+  } else follow();
 }
 
 const title = computed(() => got.value?.projectName ?? waiting.value?.projectName ?? "");
@@ -281,6 +352,7 @@ const sub = computed(() => {
 <template>
   <Back :title="title" :sub="sub" />
   <div v-if="gone" class="center"><span class="faint-t"><Icon name="check" :size="30" /></span><p class="p">{{ t("wait.gone") }}</p><button type="button" class="big" data-h="btn" data-cut="6" @click="back()">{{ t("common.back") }}</button></div>
+  <div v-else-if="failed" class="center"><span class="faint-t"><Icon name="info" :size="30" /></span><p class="p">{{ t("wait.failed") }}</p><button type="button" class="big" data-h="btn" data-cut="6" @click="load">{{ t("term.retry") }}</button></div>
   <div v-else-if="!got" class="center"><p class="p">{{ t("common.loading") }}</p></div>
 
   <!-- A permission or a question in a tab of Pitwall's -->
@@ -373,7 +445,11 @@ const sub = computed(() => {
     <div class="lbl"><span>{{ got.kind === "blocked" ? t("wait.blocked") : t("wait.last") }}</span></div>
     <section data-h="card" data-cut="6" class="pad md"><div v-if="got.last" v-html="md(got.last)"></div><p v-else class="p">{{ t("wait.noLast") }}</p></section>
     <div class="sp"></div>
-    <template v-if="canAnswer && got.kind === 'finished'">
+    <template v-if="canAnswer && got.kind === 'finished' && got.tab === null">
+      <p class="hint" style="padding:0 4px 4px">{{ t("wait.elsewhere") }}</p>
+      <button type="button" class="big wide" data-h="btn" data-cut="6" style="margin-bottom:14px" @click="back()">{{ t("wait.seen") }}</button>
+    </template>
+    <template v-else-if="canAnswer && got.kind === 'finished'">
       <label data-h="field" class="fld area" data-cut="5"><textarea v-model="reply" :placeholder="t('wait.replyHint')" autocomplete="off" autocapitalize="sentences"></textarea></label>
       <VoiceTake v-if="voice.on.value" :voice="voice" :tone="agent" />
       <div class="row2" style="margin-bottom:14px">

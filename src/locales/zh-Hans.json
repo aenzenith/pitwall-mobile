@@ -196,6 +196,8 @@
   "wait.multiHint": "勾选所有想要的回答，然后一起发送。",
   "wait.pickedN": "已勾选 {n} 项",
   "wait.openTab": "打开标签页",
+  "wait.failed": "Mac 暂时无法读取此内容。它可能仍在等你处理。",
+  "wait.elsewhere": "这个会话不在 Pitwall 的标签页中运行，请在它运行的地方回复。",
   "wait.gone": "这项已不再等你处理。",
   "wait.last": "最后一句话",
   "wait.blocked": "被自动模式拦截",

@@ -217,6 +217,8 @@
   "wait.multiHint": "Tick every answer you want, then send them together.",
   "wait.pickedN": "{n} ticked",
   "wait.openTab": "Open the tab",
+  "wait.failed": "The Mac could not read this right now. It may still be waiting for you.",
+  "wait.elsewhere": "This session does not run in a Pitwall tab, so you reply where it runs.",
   "wait.gone": "This is no longer waiting for you.",
   "wait.last": "Last words",
   "wait.blocked": "Blocked by auto mode",

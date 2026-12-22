@@ -26,6 +26,10 @@ use zeroize::Zeroizing;
 const APP: &str = env!("CARGO_PKG_VERSION");
 const BACKOFF: [u64; 5] = [1, 2, 5, 10, 30];
 const IDLE: Duration = Duration::from_secs(60);
+/// How long the app's own sheet may stay up over a stopped app before it locks all the same.
+const SHEET: Duration = Duration::from_secs(120);
+/// How soon after the sheet's answer the app is back in sight.
+const RETURN: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Serialize)]
 pub struct Error {
@@ -98,6 +102,34 @@ struct Record {
     noise_wrapped: String,
 }
 
+impl Record {
+    /// The record with the addresses the Mac says it is reached at now (`hello.hosts`, `hello.port`),
+    /// the one that worked kept; None when they are the ones held, or none a phone could dial. Only
+    /// the Mac of the pinned key says them, inside the encrypted line.
+    fn moved(&self, hello: &Value, via: &str) -> Option<Record> {
+        let plain = |host: &&str| {
+            !host.is_empty()
+                && host.len() <= 80
+                && host.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'))
+        };
+        let said = hello["hosts"].as_array()?.iter().filter_map(Value::as_str).filter(plain);
+        let mut hosts: Vec<String> = Vec::new();
+        for host in said {
+            if hosts.len() < 8 && !hosts.iter().any(|was| was == host) {
+                hosts.push(host.into());
+            }
+        }
+        if hosts.is_empty() {
+            return None;
+        }
+        if !hosts.iter().any(|host| host == via) {
+            hosts.truncate(7);
+            hosts.push(via.into());
+        }
+        (hosts != self.hosts).then(|| Record { hosts, ..self.clone() })
+    }
+}
+
 #[derive(Default)]
 struct State {
     record: Option<Record>,
@@ -124,6 +156,13 @@ struct State {
     hidden: Option<Instant>,
     // The lock fell due while a pairing was under way: the pairing it ends in stays locked.
     lock_due: bool,
+    // The app's own sheet is up (`prompted`). On Android 9 and 10 the screen lock's is a page of
+    // the system's over the app, which stops the activity as leaving it would.
+    prompting: bool,
+    // The stop that came while the sheet was up, until it is told which of the two it was.
+    veiled: Option<Instant>,
+    // That stop was the sheet's: the return that follows locks nothing.
+    excused: Option<Instant>,
 }
 
 impl State {
@@ -166,6 +205,33 @@ impl State {
         }
         self.pairing = false;
         self.grant = None;
+    }
+}
+
+/// The phone's keys as a request signs with them: a sheet that asks for it is the app's own.
+struct Asking<'a>(&'a Arc<Link>);
+
+impl Keys for Asking<'_> {
+    fn secure(&self) -> Result<bool> {
+        self.0.keys.secure()
+    }
+    fn create(&self) -> Result<String> {
+        self.0.keys.create()
+    }
+    fn wrap(&self, data: &str) -> Result<String> {
+        self.0.keys.wrap(data)
+    }
+    fn unwrap(&self, blob: &str, title: &str) -> Result<String> {
+        self.0.keys.unwrap(blob, title)
+    }
+    fn unlock(&self, title: &str) -> Result<()> {
+        self.0.keys.unlock(title)
+    }
+    fn sign(&self, bytes: &[u8], title: &str, subtitle: &str) -> Result<String> {
+        self.0.prompted(|| self.0.keys.sign(bytes, title, subtitle))
+    }
+    fn delete(&self) -> Result<()> {
+        self.0.keys.delete()
     }
 }
 
@@ -407,6 +473,12 @@ impl Link {
         match result {
             Ok((session, reader)) => {
                 let session = Arc::new(session);
+                // Where the Mac is now, for the next dial: its router may give it another address.
+                if let Some(next) = state.record.as_ref().and_then(|was| was.moved(&session.hello, &session.via))
+                    && self.save(&next).is_ok()
+                {
+                    state.record = Some(next);
+                }
                 state.session = Some(session.clone());
                 state.status = "up";
                 state.failures = 0;
@@ -433,7 +505,7 @@ impl Link {
     }
 
     fn open(
-        &self,
+        self: &Arc<Self>,
         epoch: u64,
         record: &Record,
         held: Option<Zeroizing<String>>,
@@ -445,9 +517,11 @@ impl Link {
                 let lang = *self.lang.lock();
                 // The app's own lock: the sheet shows every time, even inside the wrap key's
                 // window after the phone itself was unlocked.
-                self.keys.unlock(prompts::unlock(lang))?;
+                self.prompted(|| self.keys.unlock(prompts::unlock(lang)))?;
                 self.state.lock().check(epoch)?;
-                let key = Zeroizing::new(self.keys.unwrap(&record.noise_wrapped, prompts::connect(lang))?);
+                let key = Zeroizing::new(
+                    self.prompted(|| self.keys.unwrap(&record.noise_wrapped, prompts::connect(lang)))?,
+                );
                 let mut state = self.state.lock();
                 state.check(epoch)?;
                 state.held = Some(key.clone());
@@ -570,7 +644,7 @@ impl Link {
 
     /// One verb. `prompt` is the page's own line for the system's sheet (only a signed verb
     /// has one); the sheet's title is the table's, by verb.
-    pub fn call(&self, verb: &str, args: Value, prompt: Option<&str>) -> Result<Value> {
+    pub fn call(self: &Arc<Self>, verb: &str, args: Value, prompt: Option<&str>) -> Result<Value> {
         let tab = args["tab"].as_u64();
         let (session, generation) = {
             let state = self.state.lock();
@@ -588,7 +662,7 @@ impl Link {
         let lang = *self.lang.lock();
         let sheet = prompt.map(|line| (prompts::title(verb, lang), prompts::subtitle(line)));
         let reply = session.request(
-            self.keys.as_ref(),
+            &Asking(self),
             verb,
             args.clone(),
             sheet.as_ref().map(|(title, line)| (*title, line.as_str())),
@@ -671,10 +745,16 @@ impl Link {
         if on {
             // Android may freeze the process before the lock's timer runs: the time out of
             // sight is weighed again as the app comes back.
-            if let Some(hidden) = state.hidden.take()
-                && hidden.elapsed() >= Duration::from_secs(state.lock_after)
-            {
-                self.lock(&mut state);
+            // Back from under the app's own sheet: `prompted` weighs that stop by its answer.
+            let veiled = state.prompting && state.veiled.is_some() && state.veiled == state.hidden;
+            if !veiled {
+                let excused = state.excused.take();
+                if let Some(hidden) = state.hidden.take()
+                    && excused != Some(hidden)
+                    && hidden.elapsed() >= Duration::from_secs(state.lock_after)
+                {
+                    self.lock(&mut state);
+                }
             }
             let Some(since) = state.background.take() else {
                 return;
@@ -782,7 +862,56 @@ impl Link {
         }
         let since = Instant::now();
         state.hidden = Some(since);
+        if state.prompting {
+            state.veiled = Some(since);
+        }
         Some(since)
+    }
+
+    /// Runs `ask`, which may put the app's own sheet up. A stop that comes meanwhile may be the
+    /// sheet's own page over the app: an answer given is the user before the phone, so that stop
+    /// locks nothing once the app is back; with none given it counts like any other.
+    fn prompted<T>(self: &Arc<Self>, ask: impl FnOnce() -> Result<T>) -> Result<T> {
+        self.state.lock().prompting = true;
+        let answer = ask();
+        let mut state = self.state.lock();
+        state.prompting = false;
+        let Some(since) = state.veiled.take().filter(|since| state.hidden == Some(*since)) else {
+            return answer;
+        };
+        let back = state.background.is_none();
+        if answer.is_ok() {
+            if back {
+                state.hidden = None;
+            } else {
+                // The return follows the answer at once; one that doesn't come is the app left.
+                state.excused = Some(since);
+                self.lock_unless_back(since, RETURN);
+            }
+        } else if back {
+            state.hidden = None;
+            if since.elapsed() >= Duration::from_secs(state.lock_after) {
+                self.lock(&mut state);
+            }
+        } else {
+            drop(state);
+            self.hide(since);
+        }
+        answer
+    }
+
+    /// Locks after `wait`, unless the app came back from the stop at `since` meanwhile.
+    fn lock_unless_back(self: &Arc<Self>, since: Instant, wait: Duration) {
+        let weak = Arc::downgrade(self);
+        thread::spawn(move || {
+            thread::sleep(wait);
+            if let Some(link) = weak.upgrade() {
+                let mut state = link.state.lock();
+                if state.hidden == Some(since) {
+                    link.lock(&mut state);
+                }
+            }
+        });
     }
 
     /// The lock that follows a stop: now, or once `lock_after` has passed. A return that came
@@ -793,22 +922,17 @@ impl Link {
         if state.hidden != Some(since) {
             return;
         }
-        let after = state.lock_after;
-        if after == 0 {
+        let mut after = Duration::from_secs(state.lock_after);
+        if state.prompting && state.veiled == Some(since) {
+            // The sheet's own answer weighs it (`prompted`), unless none comes for long.
+            after = after.max(SHEET);
+        }
+        if after.is_zero() {
             self.lock(&mut state);
             return;
         }
         drop(state);
-        let weak = Arc::downgrade(self);
-        thread::spawn(move || {
-            thread::sleep(Duration::from_secs(after));
-            if let Some(link) = weak.upgrade() {
-                let mut state = link.state.lock();
-                if state.hidden == Some(since) {
-                    link.lock(&mut state);
-                }
-            }
-        });
+        self.lock_unless_back(since, after);
     }
 
     /// The app's lock: the pairing key leaves memory and the connection closes. Only the

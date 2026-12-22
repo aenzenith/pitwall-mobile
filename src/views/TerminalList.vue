@@ -55,6 +55,8 @@ const tone = (tab: TabRow) => (hot(tab) ? `${agentOf(tab.kind) ?? "claude"}-t` :
     <p class="hint">{{ t("term.off.hint") }}</p>
   </div>
 
+  <div v-else-if="!view" class="center"><p class="p">{{ t("common.loading") }}</p></div>
+
   <div v-else-if="!tabs.length" class="center">
     <span class="faint-t"><Icon name="terminal" :size="44" /></span>
     <div class="ttl" style="font-size:20px">{{ t("term.empty.title") }}</div>

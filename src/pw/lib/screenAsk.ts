@@ -158,9 +158,11 @@ function runAt(lines: string[], start: number, question: boolean): Run {
  * The dialog at the foot of a terminal's screen (`lines`: its rows, top first), or null when the
  * screen shows none this reads: no numbered choices with the cursor on one, nothing under them but
  * the dialog's own foot, a form whose tab shown can't be told, more choices than digits. `lit`
- * gives of a row what is drawn on a ground of its own (the tab shown).
+ * gives of a row what is drawn on a ground of its own (the tab shown). `cut` says the rows are a
+ * dialog another reader found and cut at its last choice (the Mac's `wait.get`): with nothing at
+ * all under the choices, its foot is not asked for.
  */
-export function readScreenAsk(screen: readonly string[], question: boolean, lit: (row: number) => string = () => ""): ScreenAsk | null {
+export function readScreenAsk(screen: readonly string[], question: boolean, lit: (row: number) => string = () => "", cut = false): ScreenAsk | null {
   const lines = screen.map(unframe);
   let last = lines.length - 1;
   while (last >= 0 && !lines[last].trim()) last--;
@@ -181,7 +183,7 @@ export function readScreenAsk(screen: readonly string[], question: boolean, lit:
   // Under it, the dialog's foot alone: a rule, Claude's "Chat about this", its keys.
   const under = lines.slice(run.end + 1, last + 1).filter((line) => line.trim());
   const footed = under.some((line) => FOOTER.test(line));
-  if ((!footed && !review) || under.length > 4) return null;
+  if ((!footed && !review && !(cut && !under.length)) || under.length > 4) return null;
 
   // Over it: from the dialog's top rule (Claude Code), else its question line (Codex). A permission's
   // command of many lines makes Claude Code's dialog as tall as it needs, past the tab's foot: its top

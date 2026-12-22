@@ -8,7 +8,7 @@ import Mic from "../parts/Mic.vue";
 import VoiceTake from "../parts/VoiceTake.vue";
 import { t } from "../lib/i18n";
 import { joined, useVoice } from "../lib/voice";
-import { ask, canAnswer, canWrite, macTakesAll, onEv, sign, view } from "../lib/store";
+import { ask, canAnswer, canWrite, lastErr, macTakesAll, onEv, sign, tell, view } from "../lib/store";
 import { agentOf, applyFrame, isCardKind, newChat, paragraphs, pieces, setRunning, useGrant, type ChatCard, type ChatEntry } from "../lib/term";
 import type { TabRow } from "../lib/types";
 
@@ -66,6 +66,19 @@ async function open(): Promise<void> {
   toBottom();
 }
 
+/** The chat read again whole, from nothing. */
+function reopen(): void {
+  queue = [];
+  ready = false;
+  last = -1;
+  model.entries.splice(0);
+  model.pending.splice(0);
+  setRunning(model, false, false);
+  model.seen.clear();
+  tools.clear();
+  void open();
+}
+
 async function older(): Promise<void> {
   if (cursor.value === null || cursor.value === undefined || olderBusy.value) return;
   olderBusy.value = true;
@@ -90,16 +103,7 @@ const offs = [
   // The Mac dropped queued frames of this chat (its queue overflowed): what is shown may lack a
   // pending permission card, so the chat is read again whole.
   onEv("tab-reset", (data: { tab: number }) => {
-    if (data.tab !== id || ended.value) return;
-    queue = [];
-    ready = false;
-    last = -1;
-    model.entries.splice(0);
-    model.pending.splice(0);
-    setRunning(model, false, false);
-    model.seen.clear();
-    tools.clear();
-    void open();
+    if (data.tab === id && !ended.value) reopen();
   }),
   onEv("chat-exit", (data: { tab: number }) => {
     if (data.tab === id) {
@@ -112,7 +116,7 @@ const offs = [
 onMounted(() => void open());
 onBeforeUnmount(() => {
   offs.forEach((off) => off());
-  void ask("chat.unwatch", { tab: id });
+  void tell("chat.unwatch", { tab: id });
 });
 
 /* ---------- what the chat shows ---------- */
@@ -143,9 +147,21 @@ const card = computed<ChatCard | null>(() => model.pending[0] ?? null);
 const handle = computed(() => view.value?.waits.find((wait) => wait.tab === id && wait.kind !== "finished")?.handle ?? null);
 const mayAnswer = computed(() => canWrite.value || (canAnswer.value && !!handle.value));
 
+// One answer at a time: a second tap meanwhile would sign the same card again.
+const answering = ref(false);
 async function answer(what: Record<string, unknown>, title: string, detail: string): Promise<void> {
+  if (answering.value) return;
+  answering.value = true;
+  try {
+    await sendAnswer(what, title, detail);
+  } finally {
+    answering.value = false;
+  }
+}
+async function sendAnswer(what: Record<string, unknown>, title: string, detail: string): Promise<void> {
   const open = card.value;
   if (!open) return;
+  lastErr.value = null;
   const said = `${props.tab.projectName}${detail ? ` · ${detail}` : ""}`;
   const done = canWrite.value
     ? await sign("chat.answer", { tab: id, request: open.requestId, answer: what }, title, said)
@@ -155,6 +171,9 @@ async function answer(what: Record<string, unknown>, title: string, detail: stri
   if (done) {
     const at = model.pending.findIndex((each) => each.requestId === open.requestId);
     if (at >= 0) model.pending.splice(at, 1);
+  } else if (!ended.value && ["stale", "refused", "gone"].includes(lastErr.value ?? "")) {
+    // Answered elsewhere, or gone with its turn: the chat as it stands now, without the dead card.
+    reopen();
   }
 }
 
@@ -223,12 +242,24 @@ async function send(): Promise<void> {
   const done = await ask("chat.send", { tab: id, text: body });
   sending.value = false;
   if (done) {
+    mine.push(body);
     text.value = "";
     grant.touch();
     setRunning(model, true, true);
     toBottom();
   }
 }
+// What this phone sent and the agent never took goes back into the box, before what is typed there.
+const mine: string[] = [];
+watch(
+  () => model.returned.length,
+  () => {
+    for (const said of model.returned.splice(0)) {
+      const own = mine.filter((each) => said.includes(each) && !text.value.includes(each));
+      if (own.length) text.value = [...new Set(own), text.value.trim()].filter(Boolean).join("\n\n");
+    }
+  },
+);
 async function stop(): Promise<void> {
   grant.touch();
   await ask("chat.stop", { tab: id });
@@ -278,7 +309,7 @@ async function stop(): Promise<void> {
 
     <!-- a request of the agent's -->
     <section v-if="card && !ended" data-h="card" :data-tone="tone" data-cut="6" class="pad" style="flex:none;max-height:62%;overflow-y:auto">
-      <ChatAsk :key="card.requestId" :card="card" :tone="tone" :can="mayAnswer" :full="macTakesAll" @answer="answer" />
+      <ChatAsk :key="card.requestId" :card="card" :tone="tone" :can="mayAnswer && !answering" :full="macTakesAll" @answer="answer" />
       <p v-if="!mayAnswer" class="hint" style="margin:8px 0 0">{{ t("term.chat.needsWrite") }}</p>
     </section>
 

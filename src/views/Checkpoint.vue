@@ -43,7 +43,7 @@ const tone = (run: RunRow): string => (run.run === "running" ? "warn" : run.run 
         </div>
       </section>
     </template>
-    <p v-if="!red.length && !open.length" class="p s" style="padding:14px 6px">{{ t("checkpoint.none") }}</p>
+    <p v-if="!red.length && !open.length" class="p s" style="padding:14px 6px">{{ t(view ? "checkpoint.none" : "common.loading") }}</p>
   </div>
   <Confirm v-if="giving" :title="t('checkpoint.giveAsk', { name: giving.projectName })" :body="t('checkpoint.giveBody')" :button="t('checkpoint.giveButton')" tone="claude" :busy="busy" @ok="give" @close="giving = null" />
 </template>

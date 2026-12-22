@@ -7,7 +7,7 @@ import "@xterm/xterm/css/xterm.css";
 import { t } from "./i18n";
 import { agentName as nameOf, clock } from "./format";
 import type { Agent } from "@pw/lib/types";
-import { ask, onEv, rights, sign, toast, view } from "./store";
+import { ask, onEv, rights, sign, tell, toast, view } from "./store";
 import type { TabKind, TabRow } from "./types";
 
 /* ---------- xterm ---------- */
@@ -147,7 +147,7 @@ export function useGrant(tab: () => { id: number; name: string; projectName: str
     if (!reply) return false;
     if (began !== cuts) {
       // The app was suspended while the open was in flight: never shown as on, ended on the Mac.
-      void ask("tab.write", { tab: info.id, on: false });
+      void tell("tab.write", { tab: info.id, on: false });
       return false;
     }
     limits.value = { idle: reply.idle ?? null, max: reply.max ?? null };
@@ -197,7 +197,7 @@ export function useGrant(tab: () => { id: number; name: string; projectName: str
     document.removeEventListener("visibilitychange", hidden);
     unwatch();
     stop();
-    if (on.value) void ask("tab.write", { tab: tab().id, on: false });
+    if (on.value) void tell("tab.write", { tab: tab().id, on: false });
   });
 
   return { on, left, remaining, busy, open, end, touch };
@@ -240,7 +240,7 @@ export function withCtrl(data: string): string {
 /* ---------- a chat's frames ---------- */
 
 export type ChatEntry =
-  | { k: "user"; key: string; text: string }
+  | { k: "user"; key: string; text: string; uuid?: string }
   | { k: "text"; key: string; text: string }
   | { k: "tool"; key: string; id: string; name: string; target: string; bad: boolean; done: boolean; paths: string[] };
 
@@ -255,9 +255,11 @@ export type ChatModel = {
   phase: ChatPhase;
   /** When the turn under way began (the Mac's word, else when this phone saw it begin); null when unknown. */
   turnBegan: number | null;
+  /** The words of the messages the Mac handed back live, unsent (`unsent`), the last one's last. */
+  returned: string[];
 };
 
-export const newChat = (): ChatModel => reactive({ entries: [], pending: [], running: false, seen: new Set<string>(), phase: "thinking", turnBegan: null }) as ChatModel;
+export const newChat = (): ChatModel => reactive({ entries: [], pending: [], running: false, seen: new Set<string>(), phase: "thinking", turnBegan: null, returned: [] }) as ChatModel;
 
 /** Sets the chat running or not; a turn this phone saw begin is timed from that moment. */
 export function setRunning(model: ChatModel, running: boolean, live: boolean): void {
@@ -331,7 +333,7 @@ export function applyFrame(model: ChatModel, frame: any, tools: Map<string, Chat
       }
       const last = model.entries[model.entries.length - 1];
       if (last && last.k === "user" && last.text === text) return;
-      model.entries.push({ k: "user", key: keyOf("u"), text });
+      model.entries.push({ k: "user", key: keyOf("u"), text, uuid: frame.uuid });
       setRunning(model, true, live);
       return;
     }
@@ -389,10 +391,20 @@ export function applyFrame(model: ChatModel, frame: any, tools: Map<string, Chat
         const text = String(frame.message?.text ?? "").trim();
         if (frame.uuid) model.seen.add(frame.uuid);
         const last = model.entries[model.entries.length - 1];
-        if (text && !(last && last.k === "user" && last.text === text)) model.entries.push({ k: "user", key: keyOf("u"), text });
+        if (text && !(last && last.k === "user" && last.text === text)) model.entries.push({ k: "user", key: keyOf("u"), text, uuid: frame.uuid });
         setRunning(model, true, live);
-      } else if (frame.kind === "unsent") {
-        // a message handed back: nothing was said
+      } else if (frame.kind === "unsent" || frame.kind === "withdrawn") {
+        // Messages the agent never took: out of the conversation. An `unsent`'s words go back to
+        // whoever wrote them, and no turn runs for it.
+        const uuids: unknown[] = Array.isArray(frame.uuids) ? frame.uuids : [];
+        for (let at = model.entries.length - 1; at >= 0; at--) {
+          const entry = model.entries[at];
+          if (entry.k === "user" && entry.uuid && uuids.includes(entry.uuid)) model.entries.splice(at, 1);
+        }
+        if (frame.kind === "unsent") {
+          if (live && typeof frame.text === "string" && frame.text) model.returned.push(frame.text);
+          setRunning(model, false, live);
+        }
       }
       return;
     }

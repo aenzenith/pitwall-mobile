@@ -6,6 +6,8 @@
   const q = new URLSearchParams(location.search);
   const scn = Object.assign({ level: 'manage', terminal: 'write', paired: true, status: 'up', lang: 'tr', via: '192.168.1.24', shells: true, delta: true }, window.__SCN__ || {});
   for (const [k, v] of q) if (k.startsWith('m_')) scn[k.slice(2)] = v === 'true' ? true : v === 'false' ? false : v;
+  // `updLate`: GitHub answers after that many ms, a release found before still known.
+  if (scn.updLate) localStorage.setItem('pitwall.update.latest', JSON.stringify({ version: '1.1.0', code: 1001000, apk: 'Pitwall-1.1.0-arm64.apk', size: 16777216, sha256: 'ab'.repeat(32) }));
   if (scn.updAuto === false) localStorage.setItem('pitwall.update.auto', '0');
   const hello = { mac: 'MacBook Pro', level: scn.level, terminal: scn.terminal, shells: scn.shells, grant: { idle: 5, max: 30 }, lang: scn.lang, voice: scn.voice !== false, asks: scn.asks };
   const linkState = () => ({ paired: scn.paired, mac: scn.paired ? 'MacBook Pro' : null, device: 'dev1', status: scn.status, via: scn.status === 'up' ? scn.via : null, hello: scn.status === 'up' ? hello : null });
@@ -86,7 +88,9 @@
   const H = {};
   const log = [];
   window.__LOG__ = log;
-  H['view.sub'] = () => view;
+  // `viewLate`: the first view takes that many ms, as over a slow line.
+  const seen = JSON.parse(JSON.stringify(view));
+  H['view.sub'] = async () => { if (!scn.viewLate) return view; await new Promise((r) => setTimeout(r, scn.viewLate)); return seen; };
   H['project.get'] = ({ project }) => ({ project: view.projects.find((p) => p.key === project), cards });
   H['output.tail'] = () => ({ lines: ['09:38:02', '  INFO  Server running on [http://127.0.0.1:8000].', '  GET /api/faturalar ......... 38ms', '  422 Unprocessable: tutar alanı zorunludur.', '  ErrorException: Undefined array key "kdv_orani"', '    at app/Services/FaturaKdv.php:58', '  GET /up ..................... 2ms'] });
   H['output.sub'] = () => ({}); H['output.unsub'] = () => ({});
@@ -194,6 +198,7 @@
         log.push({ verb: 'upd.' + name, args: Object.fromEntries(Object.entries(args).filter(([k]) => k !== 'channel' || name === 'install')) });
         if (name === 'installed') return { name: '1.0.0', code: 1000000 };
         if (name === 'manifest') {
+          if (scn.updLate) await new Promise((r) => setTimeout(r, scn.updLate));
           if (scn.updManifest === 'none') fail('notFound');
           if (scn.updManifest === 'net') fail('network');
           return { text: JSON.stringify(latest) };

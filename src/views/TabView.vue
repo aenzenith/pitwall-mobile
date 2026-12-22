@@ -7,13 +7,14 @@ import Back from "../parts/Back.vue";
 import Sheet from "../parts/Sheet.vue";
 import ChatView from "./ChatView.vue";
 import { t } from "../lib/i18n";
-import { ask, back, canWrite, current, go, onEv, sign, toast, view } from "../lib/store";
+import { ask, back, canWrite, current, go, leaver, onEv, sign, tell, toast, view } from "../lib/store";
 import { agentName, agentOf, asks, atWork, bufferText, cellOf, FONT_SIZE, isChat, KEYS, keyData, kindName, makeTerm, MIN_FONT, useGrant, withCtrl } from "../lib/term";
 import type { TabRow } from "../lib/types";
 
 const props = defineProps<{ id?: number }>();
 const id = Number(props.id ?? current.value?.params?.id);
 const tab = computed<TabRow | null>(() => view.value?.tabs.find((each) => each.id === id) ?? null);
+const leave = leaver();
 const chat = computed(() => isChat(tab.value?.kind));
 const tone = computed(() => (tab.value && agentOf(tab.value.kind)) || undefined);
 const handle = computed(() => {
@@ -140,7 +141,7 @@ const offs = [
   onEv("tab-reset", (data: { tab: number }) => {
     if (data.tab !== id || chat.value) return;
     queue = [];
-    void ask("tab.unwatch", { tab: id }).then(start);
+    void tell("tab.unwatch", { tab: id }).then(start);
   }),
   onEv("tab-size", (data: { tab: number; cols: number; rows: number }) => {
     if (data.tab === id) size(data.cols, data.rows);
@@ -166,7 +167,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("resize", onResize);
   offs.forEach((off) => off());
   window.clearTimeout(flushing);
-  if (!chat.value) void ask("tab.unwatch", { tab: id });
+  if (!chat.value) void tell("tab.unwatch", { tab: id });
   term?.dispose();
   term = null;
 });
@@ -186,10 +187,11 @@ async function openWrite(): Promise<void> {
   if (await grant.open()) void nextTick(() => mode.value === "key" && inputEl.value?.focus());
 }
 
-async function sendRaw(data: string): Promise<void> {
-  if (!data) return;
+/** Whether the Mac took them. */
+async function sendRaw(data: string): Promise<boolean> {
+  if (!data) return true;
   grant.touch();
-  await ask("tab.input", { tab: id, data }, "keys");
+  return (await ask("tab.input", { tab: id, data }, "keys")) !== null;
 }
 
 function send(data: string): void {
@@ -200,10 +202,12 @@ function send(data: string): void {
   void sendRaw(out);
 }
 
-function sendLine(): void {
+async function sendLine(): Promise<void> {
   const text = line.value;
   line.value = "";
-  void sendRaw(text + KEYS.enter);
+  // One the Mac didn't take comes back to be sent again, unless another is being typed or the
+  // grant went with it (what was half typed is dropped then).
+  if (!(await sendRaw(text + KEYS.enter)) && grant.on.value && !line.value) line.value = text;
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -211,7 +215,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (mode.value === "line") {
     if (event.key === "Enter") {
       event.preventDefault();
-      sendLine();
+      void sendLine();
     } else if (event.ctrlKey && event.key.length === 1) {
       event.preventDefault();
       void sendRaw(withCtrl(event.key));
@@ -293,10 +297,16 @@ async function setFit(on: boolean): Promise<void> {
     if (!(await grant.open())) return;
     fitted.value = true;
     await fitNow();
-  } else fitted.value = false;
+  } else {
+    window.clearTimeout(fitTimer);
+    fitted.value = false;
+    // A Mac before this word keeps the phone's size until the tab is left, as it did.
+    await tell("tab.fit", { tab: id, off: true });
+  }
 }
 watch(grant.on, (now) => {
   if (!now) {
+    window.clearTimeout(fitTimer);
     fitted.value = false;
     // Whatever was half typed is dropped with the grant.
     line.value = "";
@@ -371,7 +381,7 @@ async function doClose(force: boolean): Promise<void> {
     return;
   }
   shut();
-  back();
+  leave();
 }
 
 const sub = computed(() => {
@@ -431,7 +441,7 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
           <span class="strong-t" style="font-weight:600;flex:1">{{ tab.state === "permission" ? t("term.dialog.permission") : t("term.dialog.asking") }}<template v-if="tab.state === 'permission' && tab.tool"> · <span lang="en">{{ tab.tool }}</span></template></span>
           <span v-if="grant.on.value" class="lease mono" style="height:auto;padding:0;font-size:12px;color:var(--faint)">{{ t("term.lease.short", { left: grant.left.value }) }}</span>
         </div>
-        <p class="p s" style="color:var(--ink)">{{ t("term.dialog.p") }}</p>
+        <p class="p s" style="color:var(--ink)">{{ t(waitHandle ? "term.dialog.p" : "wait.onMac") }}</p>
         <button v-if="waitHandle" type="button" class="big wide" data-h="btn" data-primary :data-tone="tone" data-cut="6" @click="go('wait', { handle: waitHandle })">{{ t("term.dialog.open") }}</button>
       </section>
 

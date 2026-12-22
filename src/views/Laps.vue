@@ -23,19 +23,18 @@ const sub = computed(() => `${t("laps.sub", { n: jobs.value.length })} · ${t("l
 
 function end(job: LapRow): { text: string; cls: string; dot?: string } {
   if (job.paused) return { text: t("laps.paused"), cls: "faint-t" };
-  if (job.last?.unread) return { text: t("laps.newResult"), cls: "", dot: "claude" };
+  // How it went wrong is said first, read or not: "New result" alone would hide a failure.
+  const dot = job.last?.unread ? "claude" : undefined;
   switch (job.last?.result) {
     case "failed":
-      return { text: t("laps.failed"), cls: "bad-t" };
-    case "silent":
-      return { text: t("laps.silent"), cls: "" };
+      return { text: t("laps.failed"), cls: "bad-t", dot };
     case "skipped":
-      return { text: t("laps.skipped"), cls: "warn-t" };
+      return { text: t("laps.skipped"), cls: "warn-t", dot };
     case "cut":
-      return { text: t("laps.cut"), cls: "warn-t" };
-    default:
-      return { text: "", cls: "" };
+      return { text: t("laps.cut"), cls: "warn-t", dot };
   }
+  if (dot) return { text: t("laps.newResult"), cls: "", dot };
+  return job.last?.result === "silent" ? { text: t("laps.silent"), cls: "" } : { text: "", cls: "" };
 }
 const line = (job: LapRow): string => [lapWhen(job.when), job.next && !job.paused ? t("laps.next", { at: when(job.next) }) : "", job.kind !== "agent" ? lapKind(job) : ""].filter(Boolean).join(" · ");
 const agentOf = (job: LapRow): Agent => job.agent;

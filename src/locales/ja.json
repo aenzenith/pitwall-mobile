@@ -196,6 +196,8 @@
   "wait.multiHint": "ほしい回答をすべてチェックして、まとめて送ります。",
   "wait.pickedN": "{n}件選択",
   "wait.openTab": "タブを開く",
+  "wait.failed": "Macは今これを読み取れませんでした。まだあなたを待っている可能性があります。",
+  "wait.elsewhere": "このセッションはPitwallのタブで動いていないため、動いている場所で返信してください。",
   "wait.gone": "これはもうあなたを待っていません。",
   "wait.last": "最後の発言",
   "wait.blocked": "オートモードがブロックしました",

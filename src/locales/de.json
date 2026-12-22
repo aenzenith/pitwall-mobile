@@ -223,6 +223,8 @@
   "wait.multiHint": "Hake alle gewünschten Antworten an und sende sie dann zusammen.",
   "wait.pickedN": "{n} angehakt",
   "wait.openTab": "Tab öffnen",
+  "wait.failed": "Der Mac konnte das gerade nicht lesen. Es wartet vielleicht noch auf dich.",
+  "wait.elsewhere": "Diese Sitzung läuft nicht in einem Pitwall-Tab, deshalb antwortest du dort, wo sie läuft.",
   "wait.gone": "Darauf wird nicht mehr gewartet.",
   "wait.last": "Letzte Worte",
   "wait.blocked": "Vom Auto-Modus blockiert",

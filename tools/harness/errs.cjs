@@ -4,7 +4,7 @@ const fs = require('fs');
   const b = await h.launch();
   const codes = ['stale','barred','level','grant','sig','limit','busy','refused','gone','elsewhere','unsure','off','bad'];
   let bad = 0;
-  for (const lang of ['tr', 'en']) {
+  for (const lang of process.env.LANGS ? process.env.LANGS.split(',') : ['tr', 'en']) {
     const loc = JSON.parse(fs.readFileSync(require('path').join(__dirname, '../../src/locales', `${lang}.json`), 'utf8'));
     for (const code of codes) {
       const p = await h.page(b, { lang, fail: { 'card.add': code } });

@@ -43,6 +43,14 @@
       window.__PERMROWS__ = P[pd];
       r.dialog = { tab: r.tab, print: 'pb1', rows: P[pd], barred: pd === 'macblind' ? [1] : [], free: null, choices: 2, multi: false, ...(pd === 'macblind' ? { seen: false } : {}) };
     }
+    // `cut`: a Mac up to 1.45.0, whose rows end at the dialog's last choice, its foot left out.
+    if (M.scn.cut && r.dialog) {
+      const rows = r.dialog.rows;
+      let end = rows.length - 1;
+      while (end >= 0 && !new RegExp('^\\s*([❯›>]\\s*)?' + r.dialog.choices + '\\.\\s').test(rows[end])) end--;
+      while (end + 1 < rows.length && rows[end + 1].trim() && !/^\s*[─━═]{8,}/.test(rows[end + 1]) && !/^\s*Press enter|Esc to cancel/i.test(rows[end + 1])) end++;
+      r.dialog = { ...r.dialog, rows: rows.slice(0, end + 1) };
+    }
     return r;
   };
   const hist = [

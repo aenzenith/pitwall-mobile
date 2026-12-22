@@ -37,13 +37,30 @@ const current = computed(() => projects.value.find((p) => p.key === key.value) ?
 const list = computed(() => cards.value.filter((c) => c.column === col.value));
 const counts = computed<Record<Column, number>>(() => ({ next: cards.value.filter((c) => c.column === "next").length, work: cards.value.filter((c) => c.column === "work").length, review: cards.value.filter((c) => c.column === "review").length, done: cards.value.filter((c) => c.column === "done").length }));
 
+// The cards shown are of the project named over them: another's go as it is picked, and a reply
+// that comes after the pick is dropped.
+const state = ref<"reading" | "read" | "failed">("reading");
+let reading = 0;
 async function load(): Promise<void> {
-  if (!key.value) return;
-  const reply = await ask<{ cards: CardRow[] }>("board.list", { project: key.value });
-  if (reply) cards.value = reply.cards;
+  const of = key.value;
+  if (!of) return;
+  const mine = ++reading;
+  const reply = await ask<{ cards: CardRow[] }>("board.list", { project: of });
+  if (mine !== reading || of !== key.value) return;
+  if (reply) {
+    cards.value = reply.cards;
+    state.value = "read";
+  } else if (state.value === "reading") state.value = "failed";
+}
+function again(): void {
+  state.value = "reading";
+  void load();
 }
 onMounted(load);
-watch(key, load);
+watch(key, () => {
+  cards.value = [];
+  again();
+});
 // The Mac's counts moved (a card given, finished, moved): read the board again.
 watch(() => [current.value?.upNext, current.value?.atWork, current.value?.review], load);
 
@@ -87,7 +104,8 @@ async function give(): Promise<void> {
   </div>
   <div class="body scroll" style="gap:10px">
     <span data-h="seg" class="seg-wide" data-cut="5"><button v-for="c in columns" :key="c" type="button" :class="{ on: col === c }" :aria-pressed="col === c" @click="col = c">{{ label(c) }}</button></span>
-    <p v-if="!list.length" class="p s" style="padding:14px 6px">{{ t("board.empty") }}</p>
+    <button v-if="state === 'failed'" type="button" class="big wide" data-h="btn" data-cut="6" @click="again">{{ t("term.retry") }}</button>
+    <p v-else-if="!list.length" class="p s" style="padding:14px 6px">{{ t(state === "read" || (view && !key) ? "board.empty" : "common.loading") }}</p>
     <section v-for="c in list" :key="c.id" data-h="card" data-cut="6" class="pad col" style="gap:7px" @click="go('card', { id: c.id, project: key })">
       <div class="strong-t" style="font-weight:600;font-size:15px">{{ c.title }}</div>
       <p v-if="c.note" class="p s" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{{ c.note }}</p>

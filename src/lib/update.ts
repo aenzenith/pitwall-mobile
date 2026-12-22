@@ -91,6 +91,7 @@ export function dismiss(): void {
 
 /** The phase a check leaves, once nothing is under way. */
 const settled = (): Phase => (newer.value ? "available" : update.latest || update.checked ? "current" : "idle");
+const stillChecking = (): boolean => update.phase === "checking";
 const busy = () => ["checking", "getting", "perm", "ready", "installing", "error"].includes(update.phase);
 
 let installed: Promise<void> | null = null;
@@ -125,15 +126,18 @@ export async function check(force = false): Promise<void> {
       // A release without a manifest (one from before the app could update itself) has nothing newer.
       if (codeOf(error) !== "notFound") throw error;
     }
-    update.latest = latest;
-    if (latest) localStorage.setItem(LATEST_KEY, JSON.stringify(latest));
-    else localStorage.removeItem(LATEST_KEY);
+    // Update was pressed meanwhile: what it fetches stays the release it was pressed for.
+    if (stillChecking()) {
+      update.latest = latest;
+      if (latest) localStorage.setItem(LATEST_KEY, JSON.stringify(latest));
+      else localStorage.removeItem(LATEST_KEY);
+    }
     update.checked = Date.now();
     localStorage.setItem(CHECKED_KEY, String(update.checked));
   } catch {
     if (force) update.unreached = true;
   }
-  update.phase = settled();
+  if (stillChecking()) update.phase = settled();
 }
 
 /** Takes the update as far as it can go without the user: its download, checked, then Android's

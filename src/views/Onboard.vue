@@ -33,6 +33,28 @@ watch(
 );
 onBeforeUnmount(() => void cancel().catch(() => undefined));
 
+/** Back to the start, from a step that ended there. */
+function toWelcome(): void {
+  step.value = "welcome";
+  onboarding.value = false;
+}
+// The system's back does the same on those steps, rather than closing the app.
+let release: (() => void) | null = null;
+watch(step, async (now) => {
+  release?.();
+  release = null;
+  if (now !== "nolock" && now !== "fail") return;
+  const letGo = await holdBack(() => {
+    release = null;
+    toWelcome();
+  });
+  if (step.value === now) release = letGo;
+  else letGo();
+});
+onBeforeUnmount(() => release?.());
+
+const leaveCamera = (): void => void cancel().catch(() => undefined);
+
 async function start(): Promise<void> {
   onboarding.value = true;
   pairResult.value = null;
@@ -54,18 +76,18 @@ async function read(): Promise<void> {
   }
   step.value = "scan";
   // The system's back leaves the camera, not the app.
-  const release = await holdBack(() => void cancel().catch(() => undefined));
+  const letGo = await holdBack(leaveCamera);
   let content = "";
   try {
     content = (await scan({ formats: [Format.QRCode] })).content;
   } catch (error) {
     // The user left the camera, or it was refused: back to the start.
-    release();
+    letGo();
     fail(error);
     step.value = "welcome";
     return;
   }
-  release();
+  letGo();
   try {
     const reply = await pair(content, deviceName());
     sas.value = `${reply.sas.slice(0, 3)} ${reply.sas.slice(3)}`;
@@ -129,7 +151,7 @@ function finish(): void {
   </template>
 
   <template v-else-if="step === 'nolock'">
-    <Back :title="t('onboard.nolockTitle')" />
+    <Back :title="t('onboard.nolockTitle')" :to="toWelcome" />
     <div class="center" style="flex:none;padding:30px 28px 18px"><span class="warn-t"><Icon name="lock" :size="40" /></span><p class="p">{{ t("onboard.nolockLead") }}</p></div>
     <div class="body">
       <p class="p s" style="padding:0 4px">{{ t("onboard.nolockHint") }}</p>
@@ -139,7 +161,7 @@ function finish(): void {
   </template>
 
   <template v-else-if="step === 'scan'">
-    <Back :title="t('onboard.scan')" />
+    <Back :title="t('onboard.scan')" :to="leaveCamera" />
     <div class="body" style="flex:1;justify-content:flex-end">
       <section data-h="card" data-cut="6" class="pad">
         <p class="p" style="color:var(--ink)">{{ t("onboard.scanHint") }}</p>
@@ -187,7 +209,7 @@ function finish(): void {
   </template>
 
   <template v-else>
-    <Back :title="t('onboard.failTitle')" />
+    <Back :title="t('onboard.failTitle')" :to="toWelcome" />
     <div class="body">
       <section data-h="card" data-tone="bad" data-cut="6" class="pad col" style="gap:8px">
         <div style="display:flex;gap:10px;align-items:center" class="bad-t"><Icon name="close" :size="20" /><span class="h2 bad-t">{{ reason }}</span></div>

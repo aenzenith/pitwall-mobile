@@ -93,7 +93,7 @@ pub async fn push_state(app: AppHandle) -> Result<Value> {
         .map_err(std::io::Error::other)?
 }
 
-fn send(app: &AppHandle, link: &Link, endpoint: &str, events: &[String], subtitle: &str) -> Result<()> {
+fn send(app: &AppHandle, link: &Arc<Link>, endpoint: &str, events: &[String], subtitle: &str) -> Result<()> {
     link.call("push.set", json!({"endpoint": endpoint, "events": events}), Some(subtitle))?;
     native::<Value>(app, "sent", json!({"endpoint": endpoint}))?;
     Ok(())

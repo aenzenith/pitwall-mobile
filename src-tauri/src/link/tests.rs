@@ -19,6 +19,7 @@ struct SoftwareKeys {
     dismiss: Arc<AtomicBool>,
     // The phone's own screen lock was taken off after pairing.
     insecure: Arc<AtomicBool>,
+    during: During,
 }
 
 impl SoftwareKeys {
@@ -26,6 +27,9 @@ impl SoftwareKeys {
         SigningKey::from_slice(&[7; 32]).unwrap()
     }
 }
+
+/// What happens to the app while a sheet is up.
+type During = Arc<Mutex<Option<Box<dyn Fn() + Send>>>>;
 
 impl Keys for SoftwareKeys {
     fn secure(&self) -> Result<bool> {
@@ -49,6 +53,9 @@ impl Keys for SoftwareKeys {
     }
     fn unlock(&self, _: &str) -> Result<()> {
         self.sheets.fetch_add(1, Ordering::SeqCst);
+        if let Some(during) = self.during.lock().as_ref() {
+            during();
+        }
         if self.dismiss.load(Ordering::SeqCst) {
             return Err(error("cancelled"));
         }
@@ -687,4 +694,80 @@ fn a_stop_is_weighed_in_order_with_the_return_that_follows() {
     assert!(link.state.lock().held.is_none());
     link.hide(since);
     assert_eq!(link.snapshot()["status"], "locked");
+}
+
+/// Android 9 and 10 ask for the screen lock on a page of the system's, which stops the app as
+/// leaving it does: that stop locks nothing once the lock was given, and everything when it wasn't.
+#[test]
+fn a_stop_under_the_apps_own_sheet_is_weighed_by_its_answer() {
+    let dir = tempfile::tempdir().unwrap();
+    let keys = SoftwareKeys {
+        unlocked: true,
+        ..Default::default()
+    };
+    let (link, events) = client(&dir, keys.clone());
+    let mac = mac();
+    let code = mac.qr.encode();
+    let server = thread::spawn(move || {
+        mac.accept(true)
+            .send(json!({"ev":"paired","device":"dev","level":"manage","terminal":"write"}));
+        let mut peer = mac.accept(false);
+        assert!(peer.rx.recv(&mut peer.socket).is_err());
+    });
+    link.pair(&code, "Pixel").unwrap();
+    event(&events, "link://paired");
+    link.hidden();
+    link.foreground(true);
+    assert_eq!(link.snapshot()["status"], "locked");
+
+    // The page covers the app, the lock is given, the app is back.
+    let covered = Arc::downgrade(&link);
+    *keys.during.lock() = Some(Box::new(move || {
+        let link = covered.upgrade().unwrap();
+        link.foreground(false);
+        link.hidden();
+    }));
+    link.connect().unwrap();
+    assert_eq!(link.snapshot()["status"], "up");
+    link.foreground(true);
+    assert_eq!(link.snapshot()["status"], "up");
+    assert!(link.state.lock().held.is_some());
+
+    // The next stop is the user leaving: it locks at once.
+    link.foreground(false);
+    link.hidden();
+    assert_eq!(link.snapshot()["status"], "locked");
+    link.foreground(true);
+
+    // The page dismissed: locked, and no key held.
+    keys.dismiss.store(true, Ordering::SeqCst);
+    assert!(link.connect().is_err());
+    link.foreground(true);
+    assert_eq!(link.snapshot()["status"], "locked");
+    assert!(link.state.lock().held.is_none());
+    server.join().unwrap();
+}
+
+#[test]
+fn the_macs_new_addresses_are_kept_beside_the_one_that_worked() {
+    let record = Record {
+        mac: "Mac".into(),
+        mac_key: "k".into(),
+        hosts: vec!["192.168.1.20".into()],
+        port: 47631,
+        device: "dev".into(),
+        noise_wrapped: "w".into(),
+    };
+    let moved = |hosts: Value| record.moved(&json!({ "hosts": hosts }), "192.168.1.20").map(|next| next.hosts);
+    assert_eq!(moved(json!(["192.168.1.31", "studio.local"])).unwrap(), ["192.168.1.31", "studio.local", "192.168.1.20"]);
+    // Nothing new, nothing said (a Mac before it), nothing a phone could dial: the record stays.
+    assert_eq!(moved(json!(["192.168.1.20"])), None);
+    assert_eq!(moved(json!([])), None);
+    assert_eq!(moved(json!(["", "a b", "x/y", 7])), None);
+    assert!(record.moved(&json!({}), "192.168.1.20").is_none());
+    // Never more than a QR holds, the one that worked among them.
+    let many: Vec<String> = (0..12).map(|n| format!("10.0.0.{n}")).collect();
+    let kept = moved(json!(many)).unwrap();
+    assert_eq!(kept.len(), 8);
+    assert!(kept.contains(&"192.168.1.20".to_string()));
 }

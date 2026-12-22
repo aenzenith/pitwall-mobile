@@ -35,13 +35,18 @@ export function onEv(ev: string, fn: (data: any) => void): () => void {
   return () => set!.delete(fn);
 }
 
+/** Takes a view unless a newer one is shown: `view.sub`'s reply and the events may cross on the way. */
+function takeView(next: PhoneView): void {
+  if (view.value && next.seq < view.value.seq) return;
+  view.value = next;
+}
+
 function heard(event: MacEvent): void {
-  if (event.ev === "view") view.value = event.data as PhoneView;
+  if (event.ev === "view") takeView(event.data as PhoneView);
   else if (event.ev === "revoked") {
     // The Mac's own, authenticated word: the native side forgets the pairing and says so in the
     // link's state. Nothing the Mac showed stays here.
-    subscribed = false;
-    view.value = null;
+    dropView();
   }
   listeners.get(event.ev)?.forEach((fn) => fn(event.data));
 }
@@ -49,15 +54,35 @@ function heard(event: MacEvent): void {
 /* ---------- the link ---------- */
 
 let subscribed = false;
+// Counts the connections: an answer to an earlier one's `view.sub` says nothing of this one.
+let connection = 0;
+
+function dropView(): void {
+  connection++;
+  subscribed = false;
+  view.value = null;
+}
+
+const pause = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+/** Asks for the Mac's view, again and again while the link is up: without it every page is empty. */
 async function subscribe(): Promise<void> {
   if (subscribed) return;
   subscribed = true;
-  try {
-    view.value = await call<PhoneView>("view.sub");
-    followMac(view.value.lang);
-  } catch (error) {
-    subscribed = false;
-    fail(error);
+  const mine = connection;
+  for (let wait = 1000; ; wait = Math.min(wait * 2, 15000)) {
+    try {
+      const first = await call<PhoneView>("view.sub");
+      if (mine !== connection) return;
+      takeView(first);
+      followMac(first.lang);
+      return;
+    } catch (error) {
+      if (mine !== connection) return;
+      if (wait === 1000) fail(error);
+    }
+    await pause(wait);
+    if (mine !== connection) return;
   }
 }
 
@@ -75,8 +100,7 @@ function applyState(state: LinkState): void {
   if (state.status === "up") void subscribe();
   else if (was === "up") {
     // Nothing old is shown while the Mac is out of reach.
-    subscribed = false;
-    view.value = null;
+    dropView();
   }
 }
 
@@ -204,6 +228,22 @@ export async function ask<T = unknown>(verb: string, args: Record<string, unknow
   }
 }
 
+/** A verb whose refusal the page shows itself: its reply, or the error's code, with no toast. */
+export async function probe<T = unknown>(verb: string, args: Record<string, unknown> = {}): Promise<{ data: T; err: null } | { data: null; err: string }> {
+  try {
+    return { data: await call<T>(verb, args), err: null };
+  } catch (error) {
+    return { data: null, err: isMacError(error) ? error.err : "generic" };
+  }
+}
+
+/** Tells the Mac something is over (a tab no longer watched, a grant let go). The user asked for
+ * nothing, so a refusal is unsaid; with the link down the Mac let it go by itself. */
+export async function tell(verb: string, args: Record<string, unknown> = {}): Promise<void> {
+  if (link.value.status !== "up") return;
+  await call(verb, args).catch(() => undefined);
+}
+
 /** A signed verb: the system's biometric prompt (titled by the native side) shows `title` and `subtitle` under it; null (and a toast) when refused. */
 export async function sign<T = unknown>(verb: string, args: Record<string, unknown>, title: string, subtitle = "", scope = ""): Promise<T | null> {
   lastErr.value = null;
@@ -256,6 +296,14 @@ export function go(name: string, params?: Record<string, any>): void {
 export function back(): void {
   if (stack.length) history.back();
 }
+/** Back from the page that calls this as it is set up, and from no other: an answer that comes once
+ * the user is elsewhere closes nothing of theirs. */
+export function leaver(): () => void {
+  const mine = current.value;
+  return () => {
+    if (mine && current.value === mine) back();
+  };
+}
 // A step the system's back ends without leaving its page (the camera of a scan): one history entry
 // of its own, so back cancels it rather than closing the app. Resolves once the back button is ours.
 let backHold: (() => void) | null = null;
@@ -263,6 +311,13 @@ let backHold: (() => void) | null = null;
 let skipPops = 0;
 export async function holdBack(onBack: () => void): Promise<() => void> {
   const mine = () => onBack();
+  // An entry being taken out is let go first: the browser would else take this new one for it.
+  if (skipPops) {
+    await new Promise((resolve) => {
+      window.addEventListener("popstate", resolve, { once: true });
+      window.setTimeout(resolve, 300);
+    });
+  }
   // A sheet that opens over one still up (New tab, then History) takes its entry over rather
   // than adding one: the first one's release then finds the hold gone and takes nothing out.
   if (!backHold) history.pushState({ hold: true }, "");

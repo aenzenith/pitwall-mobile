@@ -27,7 +27,7 @@ const pct = (n: number): number => Math.round(n);
         </section>
       </template>
     </template>
-    <p v-if="!rows.length" class="p s" style="padding:14px 6px">{{ t("fuel.none") }}</p>
+    <p v-if="!rows.length" class="p s" style="padding:14px 6px">{{ t(view ? "fuel.none" : "common.loading") }}</p>
     <p class="hint" style="padding:0 6px">{{ t("fuel.hint") }}</p>
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import Icon from "@pw/components/Icon.vue";
 import DeltaMark from "@pw/window/assistant/DeltaMark.vue";
 import Mic from "../parts/Mic.vue";
@@ -39,12 +39,18 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(() => {
-  if (!on.value) return;
-  void load();
-  // Delta tells the phone nothing by itself: its conversation is read again while this page shows.
-  timer = window.setInterval(load, 3000);
-});
+// Delta tells the phone nothing by itself: its conversation is read again while this page shows and
+// the Mac has it on (the page may open before the Mac's view says so).
+watch(
+  on,
+  (now) => {
+    window.clearInterval(timer);
+    if (!now) return;
+    void load();
+    timer = window.setInterval(load, 3000);
+  },
+  { immediate: true },
+);
 onBeforeUnmount(() => window.clearInterval(timer));
 
 async function send(): Promise<void> {
@@ -83,7 +89,8 @@ async function skip(card: Card): Promise<void> {
     <DeltaMark :size="30" state="idle" />
     <div class="grow"><div class="ttl" style="font-size:19px">Delta</div><div class="sub">{{ t("delta.sub") }}</div></div>
   </div>
-  <div v-if="!on" class="center"><span class="faint-t"><Icon name="info" :size="34" /></span><p class="p">{{ t("delta.off") }}</p></div>
+  <div v-if="!view" class="center"><p class="p">{{ t("common.loading") }}</p></div>
+  <div v-else-if="!on" class="center"><span class="faint-t"><Icon name="info" :size="34" /></span><p class="p">{{ t("delta.off") }}</p></div>
   <div v-else class="body" style="gap:10px">
     <div ref="scroller" class="col scrolly" style="flex:1;min-height:0;overflow-y:auto;gap:10px;scrollbar-width:none">
       <p v-if="!messages.length" class="p s" style="padding:14px 6px">{{ t("delta.empty") }}</p>

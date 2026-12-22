@@ -83,7 +83,8 @@ onMounted(async () => {
       <button type="button" data-h="btn" data-primary data-cut="4" style="height:34px;padding:0 14px" @click="start">{{ t("update.button") }}</button>
       <button type="button" data-h="btn" data-quiet data-cut="4" style="width:34px;height:34px" :aria-label="t('update.dismiss')" @click="dismiss"><Icon name="close" :size="15" /></button>
     </section>
-    <section v-if="total" data-h="card" data-tone="claude" data-cut="6" class="pad" style="padding:8px 6px 6px">
+    <section v-if="!v" data-h="card" data-cut="6" class="pad"><p class="p s">{{ t("common.loading") }}</p></section>
+    <section v-else-if="total" data-h="card" data-tone="claude" data-cut="6" class="pad" style="padding:8px 6px 6px">
       <div class="lbl" style="padding:4px 8px 6px"><span style="display:flex;gap:8px;align-items:center"><span data-h="dot" data-tone="claude" data-pulse></span>{{ t("home.waiting") }}</span><b>{{ total }}</b></div>
       <div data-h="list">
         <button v-for="{ wait: w, lead: l } in waits" :key="w.handle" type="button" class="r" data-h="row" @click="go('wait', { handle: w.handle })">

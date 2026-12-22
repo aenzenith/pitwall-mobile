@@ -9,10 +9,11 @@ import { joined, useVoice } from "../lib/voice";
 import { t } from "../lib/i18n";
 import { ago } from "../lib/format";
 import { md } from "../lib/md";
-import { ask, back, canAnswer, canManage, now, project, sign, toast } from "../lib/store";
+import { ask, canAnswer, canManage, leaver, now, project, sign, toast } from "../lib/store";
 import type { CardRow } from "../lib/types";
 
 const props = defineProps<{ id: string; project: string | null }>();
+const leave = leaver();
 const card = ref<CardRow | null>(null);
 const last = ref<string | null>(null);
 const replying = ref(false);
@@ -26,6 +27,8 @@ watch(replying, (open) => {
 
 const p = computed(() => project(props.project));
 const session = computed(() => (p.value?.sessions ?? []).find((s) => !!s.cardId && s.cardId === card.value?.id) ?? null);
+// The Mac writes a reply only into a tab of its own.
+const reachable = computed(() => session.value?.place === "pitwall" || session.value?.place === "chat");
 const waitSince = computed(() => session.value?.since ?? null);
 const tone = computed(() => (card.value?.column === "review" ? "warn" : card.value?.column === "work" ? card.value.agent : undefined));
 
@@ -41,7 +44,7 @@ async function done(): Promise<void> {
   busy.value = false;
   if (ok) {
     toast(t("card.doneToast"));
-    back();
+    leave();
   }
 }
 async function again(): Promise<void> {
@@ -51,7 +54,7 @@ async function again(): Promise<void> {
   busy.value = false;
   if (ok) {
     toast(t(`board.given.${card.value.agent}`));
-    back();
+    leave();
   }
 }
 async function send(): Promise<void> {
@@ -84,9 +87,10 @@ async function send(): Promise<void> {
       <button v-if="card.column === 'review'" type="button" class="big wide" data-h="btn" data-primary data-tone="run" data-cut="6" :disabled="!canAnswer || busy" @click="done"><Icon name="check" :size="17" />{{ t("card.done") }}</button>
       <!-- "card.give" takes only a card that waits in Up next: a card in review is moved to Done or answered, never given again from here. -->
       <div class="row2">
-        <button v-if="card.column === 'review' && session" type="button" class="big" data-h="btn" data-cut="6" :disabled="!canAnswer" @click="replying = true"><Icon name="reply" :size="16" />{{ t("wait.reply") }}</button>
+        <button v-if="card.column === 'review' && session && reachable" type="button" class="big" data-h="btn" data-cut="6" :disabled="!canAnswer" @click="replying = true"><Icon name="reply" :size="16" />{{ t("wait.reply") }}</button>
         <button v-if="card.column === 'next'" type="button" class="big" data-h="btn" data-cut="6" :disabled="!canManage || busy" @click="again"><Icon name="play" :size="15" />{{ t(`board.give.${card.agent}`) }}</button>
       </div>
+      <p v-if="card.column === 'review' && session && !reachable" class="hint" style="margin:0">{{ t("wait.elsewhere") }}</p>
     </div>
   </div>
   <Sheet v-if="replying" @close="replying = false">
