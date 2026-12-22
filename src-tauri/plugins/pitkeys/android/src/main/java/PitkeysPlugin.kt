@@ -9,7 +9,6 @@ import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
 import android.util.Base64
-import android.view.WindowManager
 import androidx.biometric.BiometricManager.Authenticators
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
@@ -110,16 +109,6 @@ class PitkeysPlugin(private val host: Activity) : Plugin(host) {
     @Command
     fun deviceSecure(invoke: Invoke) {
         invoke.resolveObject(host.getSystemService(KeyguardManager::class.java).isDeviceSecure)
-    }
-
-    @Command
-    fun secureWindow(invoke: Invoke) {
-        host.runOnUiThread {
-            val flag = WindowManager.LayoutParams.FLAG_SECURE
-            if (invoke.getArgs().getBoolean("on")) host.window.addFlags(flag)
-            else host.window.clearFlags(flag)
-            invoke.resolve()
-        }
     }
 
     @Suppress("DEPRECATION")

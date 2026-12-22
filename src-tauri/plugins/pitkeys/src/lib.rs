@@ -107,9 +107,6 @@ impl<R: Runtime> Pitkeys<R> {
     pub fn delete_keys(&self, prefix: &str) -> Result<()> {
         self.invoke("deleteKeys", json!({ "prefix": prefix }))
     }
-    pub fn secure_window(&self, on: bool) -> Result<()> {
-        self.invoke("secureWindow", json!({ "on": on }))
-    }
 }
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {

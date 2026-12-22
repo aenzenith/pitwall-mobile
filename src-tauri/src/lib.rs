@@ -161,15 +161,6 @@ pub fn run() {
     builder
         .setup(|app| {
             let handle = app.handle().clone();
-            #[cfg(target_os = "android")]
-            {
-                // The activity sets this before its first frame too. Wait for the
-                // plugin response off the UI thread so Android can dispatch it.
-                let window = handle.clone();
-                std::thread::spawn(move || {
-                    let _ = window.pitkeys().secure_window(true);
-                });
-            }
             let link = Link::new(
                 app.path().app_data_dir()?,
                 handle.clone(),
