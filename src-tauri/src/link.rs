@@ -649,7 +649,7 @@ impl Link {
         let (session, generation) = {
             let state = self.state.lock();
             // Keys, pastes and chat messages go only inside a grant this connection holds.
-            if matches!(verb, "tab.input" | "tab.paste" | "chat.send" | "chat.stop")
+            if matches!(verb, "tab.input" | "tab.paste" | "tab.image" | "chat.send" | "chat.stop")
                 && (tab.is_none() || state.grant != tab)
             {
                 return Err(error("grant"));

@@ -240,7 +240,7 @@ export function withCtrl(data: string): string {
 /* ---------- a chat's frames ---------- */
 
 export type ChatEntry =
-  | { k: "user"; key: string; text: string; uuid?: string }
+  | { k: "user"; key: string; text: string; images?: number; uuid?: string }
   | { k: "text"; key: string; text: string }
   | { k: "tool"; key: string; id: string; name: string; target: string; bad: boolean; done: boolean; paths: string[] };
 
@@ -336,14 +336,15 @@ export function applyFrame(model: ChatModel, frame: any, tools: Map<string, Chat
       }
       if (frame.isSynthetic || (Array.isArray(content) && content.some((block) => block?.type === "tool_result"))) return;
       const text = userText(content).trim();
-      if (!text) return;
+      const images = Array.isArray(content) ? content.filter((block) => block?.type === "image").length : 0;
+      if (!text && !images) return;
       if (frame.uuid) {
         if (model.seen.has(frame.uuid)) return;
         model.seen.add(frame.uuid);
       }
       const last = model.entries[model.entries.length - 1];
-      if (last && last.k === "user" && last.text === text) return;
-      model.entries.push({ k: "user", key: keyOf("u"), text, uuid: frame.uuid });
+      if (text && last && last.k === "user" && last.text === text) return;
+      model.entries.push({ k: "user", key: keyOf("u"), text, images, uuid: frame.uuid });
       setRunning(model, true, live);
       return;
     }
@@ -399,9 +400,10 @@ export function applyFrame(model: ChatModel, frame: any, tools: Map<string, Chat
         for (const each of frame.frames) applyFrame(model, each, tools, false);
       } else if (frame.kind === "sent") {
         const text = String(frame.message?.text ?? "").trim();
+        const images = Array.isArray(frame.message?.images) ? frame.message.images.length : 0;
         if (frame.uuid) model.seen.add(frame.uuid);
         const last = model.entries[model.entries.length - 1];
-        if (text && !(last && last.k === "user" && last.text === text)) model.entries.push({ k: "user", key: keyOf("u"), text, uuid: frame.uuid });
+        if (images || (text && !(last && last.k === "user" && last.text === text))) model.entries.push({ k: "user", key: keyOf("u"), text, images, uuid: frame.uuid });
         setRunning(model, true, live);
       } else if (frame.kind === "unsent" || frame.kind === "withdrawn") {
         // Messages the agent never took: out of the conversation. An `unsent`'s words go back to
@@ -412,7 +414,7 @@ export function applyFrame(model: ChatModel, frame: any, tools: Map<string, Chat
           if (entry.k === "user" && entry.uuid && uuids.includes(entry.uuid)) model.entries.splice(at, 1);
         }
         if (frame.kind === "unsent") {
-          if (live && typeof frame.text === "string" && frame.text) model.returned.push(frame.text);
+          if (live) model.returned.push(typeof frame.text === "string" ? frame.text : "");
           setRunning(model, false, live);
         }
       }

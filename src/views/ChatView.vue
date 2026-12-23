@@ -5,9 +5,11 @@ import ChatIcon from "@pw/window/chat/ChatIcon.vue";
 import ClaudeDot from "@pw/components/ClaudeDot.vue";
 import ChatAsk from "../parts/ChatAsk.vue";
 import Mic from "../parts/Mic.vue";
+import Pictures from "../parts/Pictures.vue";
 import VoiceTake from "../parts/VoiceTake.vue";
 import { t } from "../lib/i18n";
 import { joined, useVoice } from "../lib/voice";
+import { PICTURES_MAX, usePictures, type Picture } from "../lib/pictures";
 import { ask, canAnswer, canWrite, lastErr, macTakesAll, onEv, sign, tell, view } from "../lib/store";
 import { agentOf, applyFrame, newChat, openCards, paragraphs, pieces, setRunning, useGrant, type ChatCard, type ChatEntry, type OpenCard } from "../lib/term";
 import type { TabRow } from "../lib/types";
@@ -64,6 +66,7 @@ async function open(): Promise<void> {
   ready = true;
   flush();
   toBottom();
+  void pictures.resume();
 }
 
 /** The chat read again whole, from nothing. */
@@ -121,7 +124,7 @@ onBeforeUnmount(() => {
 
 /* ---------- what the chat shows ---------- */
 
-type Block = { k: "user" | "text"; key: string; text: string } | { k: "tools"; key: string; items: (ChatEntry & { k: "tool" })[] };
+type Block = { k: "user" | "text"; key: string; text: string; images?: number } | { k: "tools"; key: string; items: (ChatEntry & { k: "tool" })[] };
 const blocks = computed<Block[]>(() => {
   const out: Block[] = [];
   for (const entry of model.entries) {
@@ -234,15 +237,20 @@ const voice = useVoice({
 watch(grant.on, (on) => {
   if (!on) voice.cancel();
 });
+const pictures = usePictures(id, { grant, ready: () => ready && !ended.value, text });
+const shots = computed(() => pictures.tray.images);
 
 async function send(): Promise<void> {
   const body = text.value.trim();
-  if (!body || sending.value) return;
+  const sent = [...shots.value];
+  if ((!body && !sent.length) || sending.value || pictures.tray.picking) return;
   sending.value = true;
-  const done = await ask("chat.send", { tab: id, text: body });
+  const done = await ask("chat.send", sent.length ? { tab: id, text: body, images: sent.map((each) => each.data) } : { tab: id, text: body });
   sending.value = false;
   if (done) {
-    mine.push(body);
+    if (body) mine.push(body);
+    lastSent = { text: body, images: sent };
+    pictures.tray.images = shots.value.filter((each) => !sent.includes(each));
     text.value = "";
     grant.touch();
     setRunning(model, true, true);
@@ -251,10 +259,16 @@ async function send(): Promise<void> {
 }
 // What this phone sent and the agent never took goes back into the box, before what is typed there.
 const mine: string[] = [];
+// The last message's pictures, for the same.
+let lastSent: { text: string; images: Picture[] } | null = null;
 watch(
   () => model.returned.length,
   () => {
     for (const said of model.returned.splice(0)) {
+      if (lastSent?.images.length && (lastSent.text ? said.includes(lastSent.text) : !said.trim())) {
+        pictures.tray.images = [...lastSent.images, ...shots.value].slice(0, PICTURES_MAX);
+        lastSent = null;
+      }
       const own = mine.filter((each) => said.includes(each) && !text.value.includes(each));
       if (own.length) text.value = [...new Set(own), text.value.trim()].filter(Boolean).join("\n\n");
     }
@@ -274,7 +288,7 @@ async function stop(): Promise<void> {
       <p v-else-if="!blocks.length && ready" class="hint" style="padding:6px">{{ t("term.chat.empty") }}</p>
 
       <template v-for="block in blocks" :key="block.key">
-        <div v-if="block.k === 'user'" class="msg-u" data-h="card" data-cut="6" style="white-space:pre-wrap;overflow-wrap:anywhere;flex:none">{{ block.text }}</div>
+        <div v-if="block.k === 'user'" class="msg-u" data-h="card" data-cut="6" style="white-space:pre-wrap;overflow-wrap:anywhere;flex:none"><span v-if="block.images" class="shots"><Icon name="image" :size="14" />{{ t("pic.count", { n: block.images }) }}</span>{{ block.text }}</div>
         <section v-else-if="block.k === 'tools'" data-h="card" data-cut="6" style="padding:4px 2px;flex:none">
           <div v-for="item in block.items" :key="item.key" class="tl">
             <ChatIcon :name="iconOf(item.name)" :size="14" /><span lang="en" :class="{ 'bad-t': item.bad }">{{ item.name }}</span><span class="mono">{{ item.target }}</span>
@@ -315,14 +329,18 @@ async function stop(): Promise<void> {
 
     <p v-if="ended" class="hint" style="padding:2px 6px 8px;flex:none">{{ t("term.chat.ended") }}</p>
 
+    <Pictures v-if="shots.length && !ended" :images="shots" @drop="pictures.drop" />
+
+    <template v-if="ended"></template>
     <template v-else-if="grant.on.value">
       <div class="lease" data-h="card" data-tone="run" data-cut="5" style="flex:none"><span data-h="dot" data-tone="run" data-pulse></span><span style="flex:1;color:var(--ink)">{{ t("term.lease") }}</span><span class="mono">{{ grant.left.value }}</span><button type="button" data-h="btn" data-quiet data-cut="4" style="height:30px" @click="grant.end()">{{ t("term.end") }}</button></div>
       <label data-h="field" class="fld area" data-cut="5" style="min-height:70px;flex:none"><textarea v-model="text" :placeholder="t('term.chat.ph')" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="false" style="height:50px" @input="grant.touch()"></textarea></label>
       <VoiceTake v-if="voice.on.value" :voice="voice" :tone="tone" />
       <div class="row2" style="margin-bottom:12px;flex:none">
         <Mic v-if="voice.on.value" :voice="voice" />
+        <button v-if="pictures.can()" type="button" class="big" data-h="btn" data-cut="6" style="flex:none;width:52px;padding:0!important" :aria-label="t('pic.add')" :disabled="sending || pictures.tray.picking || shots.length >= PICTURES_MAX" @click="pictures.pick()"><Icon name="image" :size="18" /></button>
         <button v-if="model.running" type="button" class="big" data-h="btn" data-cut="6" style="flex:none" @click="stop"><Icon name="stop" :size="15" />{{ t("term.chat.stop") }}</button>
-        <button type="button" class="big" data-h="btn" data-primary :data-tone="tone" data-cut="6" :disabled="!text.trim() || sending" @click="send"><Icon name="send" :size="16" />{{ t("common.send") }}</button>
+        <button type="button" class="big" data-h="btn" data-primary :data-tone="tone" data-cut="6" :disabled="(!text.trim() && !shots.length) || sending || pictures.tray.picking" @click="send"><Icon name="send" :size="16" />{{ t("common.send") }}</button>
       </div>
     </template>
 
@@ -334,6 +352,7 @@ async function stop(): Promise<void> {
 </template>
 
 <style scoped>
+.shots { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 /* The line over the composer (the Mac's chat's status line): its words cut first, the counts stay. */
 .cline { display: flex; align-items: center; gap: 12px; min-height: 24px; padding: 0 4px; flex: none; font-size: 13px; color: var(--muted); --tone-text: var(--claude-text); }
 .cline[data-agent="codex"] { --tone-text: var(--codex-text); --claude: var(--codex); }

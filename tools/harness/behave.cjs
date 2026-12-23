@@ -1,6 +1,31 @@
 const fs = require('fs');
 const pw = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const zlib = require('zlib');
+// A made-up photo: noise, so that it weighs what a camera's does.
+function photo(w = 2600, h = 1800) {
+  const crc = (b) => zlib.crc32(b);
+  const chunk = (t, d) => { const h = Buffer.alloc(8); h.writeUInt32BE(d.length); h.write(t, 4); const c = Buffer.alloc(4); c.writeUInt32BE(crc(Buffer.concat([Buffer.from(t), d]))); return Buffer.concat([h, d, c]); };
+  const head = Buffer.alloc(13); head.writeUInt32BE(w); head.writeUInt32BE(h, 4); head.set([8, 2, 0, 0, 0], 8);
+  const raw = require('crypto').randomBytes((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) raw[y * (w * 3 + 1)] = 0;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw, { level: 1 })), chunk('IEND', Buffer.alloc(0))]);
+}
+const png = (buffer, name = 'a.png') => ({ name, mimeType: 'image/png', buffer });
+const small = png(photo(40, 30));
+const isShot = (each) => /^data:image\/jpeg;base64,/.test(each) && each.length <= 1400000;
+// Out of sight behind the picker and locked, as Android does it; then back, unlocked.
+const AWAY = `(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); const M = __MOCK__; M.scn.status = 'locked'; M.emit('link://state', { paired: true, mac: 'MacBook Pro', device: 'dev1', status: 'locked', via: null, hello: null }); })()`;
+const BACK = `(() => { delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); })()`;
 const T = [
+  { n: 'pictures: a chat message takes them, scaled', a: [['click', '.nav button:nth-child(3)'], ['click', 'text="Fatura listesi"'], ['click', 'text="Yazmayı aç"'], ['pick', '[aria-label="Görsel ekle"]', () => [png(photo()), small]], ['eval', 'new Promise((r) => setTimeout(r, 2500))'], ['fill', 'textarea', 'şuna bak'], ['click', 'text="Gönder"']], want: (l) => l.find((x) => x.verb === 'chat.send' && x.args.text === 'şuna bak' && x.args.images.length === 2 && x.args.images.every(isShot)), probe: '!document.querySelector(".pic") && document.querySelector("textarea").value === ""' },
+  { n: 'pictures: one goes with no words, a removed one does not', a: [['click', '.nav button:nth-child(3)'], ['click', 'text="Fatura listesi"'], ['click', 'text="Yazmayı aç"'], ['pick', '[aria-label="Görsel ekle"]', () => [small, small]], ['click', '[aria-label="1. görseli çıkar"]'], ['click', 'text="Gönder"'], ['eval', '__MOCK__.emitMac("chat", { tab: 13, seq: 6, frames: [{ type: "pitwall", kind: "sent", uuid: "x1", message: { text: "", images: [{ mediaType: "image/jpeg", data: null, omitted: true }] } }] })']], want: (l) => l.find((x) => x.verb === 'chat.send' && x.args.text === '' && x.args.images.length === 1), body: '1 görsel' },
+  { n: 'pictures: they and the words outlive the lock the picker brings', a: [['click', '.nav button:nth-child(3)'], ['click', 'text="Fatura listesi"'], ['click', 'text="Yazmayı aç"'], ['fill', 'textarea', 'YARIMSOZ'], ['pick', '[aria-label="Görsel ekle"]', () => [small], AWAY, BACK], ['eval', 'new Promise((r) => setTimeout(r, 1500))']], want: (l) => l.find((x) => x.verb === 'unlock') && l.filter((x) => x.verb === 'tab.write' && x.args.on && x.args.tab === 13).length === 2, text: 'Gönder', probe: 'document.querySelectorAll(".pic").length === 1 && document.querySelector("textarea").value === "YARIMSOZ"' },
+  { n: 'pictures: a page left keeps none', a: [['click', '.nav button:nth-child(3)'], ['click', 'text="Fatura listesi"'], ['click', 'text="Yazmayı aç"'], ['pick', '[aria-label="Görsel ekle"]', () => [small]], ['eval', 'history.back()'], ['click', 'text="Fatura listesi"']], want: (l) => !l.find((x) => x.verb === 'chat.send'), text: 'Yazmayı aç', probe: '!document.querySelector(".pic")' },
+  { n: 'pictures: a file that is none is told', a: [['click', '.nav button:nth-child(3)'], ['click', 'text="Fatura listesi"'], ['click', 'text="Yazmayı aç"'], ['pick', '[aria-label="Görsel ekle"]', () => [png(Buffer.from('#!/bin/sh'))]]], want: () => true, body: 'görsellerden birini okuyamadı', probe: '!document.querySelector(".pic")' },
+  { n: 'pictures: an agent terminal gets them in its box after the lock', a: [['click', '.nav button:nth-child(3)'], ['click', 'text="Rapor filtresi"'], ['click', 'text="Yazmayı aç"'], ['pick', '[aria-label="Görsel ekle"]', () => [small], AWAY, BACK], ['eval', 'new Promise((r) => setTimeout(r, 1500))']], want: (l) => l.filter((x) => x.verb === 'tab.image' && x.args.tab === 16 && x.args.images.length === 1 && x.args.images.every(isShot)).length === 1 && !l.find((x) => x.verb === 'tab.input'), probe: '!document.querySelector(".pic")' },
+  { n: 'pictures: one the Mac refused waits with its button', fail: { 'tab.image': 'busy' }, a: [['click', '.nav button:nth-child(3)'], ['click', 'text="Rapor filtresi"'], ['click', 'text="Yazmayı aç"'], ['pick', '[aria-label="Görsel ekle"]', () => [small]], ['eval', 'new Promise((r) => setTimeout(r, 900)).then(() => { window.__FAIL__ = null })'], ['click', 'text="Kutuya ekle"']], want: (l) => l.filter((x) => x.verb === 'tab.image').length === 2, probe: '!document.querySelector(".pic")' },
+  { n: 'pictures: a shell takes none', a: [['click', '.nav button:nth-child(3)'], ['click', 'text="zsh"'], ['click', 'text="Yazmayı aç"']], want: () => true, probe: '!document.querySelector(\'[aria-label="Görsel ekle"]\')' },
+  { n: 'pictures: an older Mac is offered none', scn: { images: false }, a: [['click', '.nav button:nth-child(3)'], ['click', 'text="Fatura listesi"'], ['click', 'text="Yazmayı aç"']], want: () => true, text: 'Gönder', probe: '!document.querySelector(\'[aria-label="Görsel ekle"]\')' },
   { n: 'permission allow', a: [['click', 'text="İzin istiyor · Bash"'], ['click', 'text="Bir kez izin ver"']], want: (l) => l.find((x) => x.verb === 'wait.answer' && JSON.stringify(x.args.keys) === '["1"]' && x.args.print === 'ab12' && x.args.tab === 11 && x.args.handle === 'h1' && x.signed), text: 'cevap gönderildi' },
   { n: 'permission deny', a: [['click', 'text="İzin istiyor · Bash"'], ['click', 'text="Reddet"']], want: (l) => l.find((x) => x.verb === 'wait.answer' && JSON.stringify(x.args.keys) === '["3"]') },
   { n: 'permission stale', a: [['eval', '__FAIL__={"wait.answer":"stale"}'], ['click', 'text="İzin istiyor · Bash"'], ['click', 'text="Bir kez izin ver"']], want: (l) => l.find((x) => x.verb === 'wait.answer'), text: 'Diyalog değişti' },
@@ -199,15 +224,22 @@ const T = [
     if (t.pdlg) await p.addInitScript('window.__PERMDLG__="' + t.pdlg + '";');
     await p.goto(process.env.HARNESS_URL || 'http://localhost:1460/'); await p.waitForTimeout(1500);
     let fail = '';
-    for (const [k, a, v] of t.a) {
+    for (const [k, a, v, away, back] of t.a) {
       try {
         if (k === 'click') await p.locator(a).first().click({ timeout: 3000 });
         else if (k === 'eval') await p.evaluate(a);
         else if (k === 'fill') await p.locator(a).first().fill(v, { timeout: 3000 });
         else if (k === 'press') await p.keyboard.press(a);
+        else if (k === 'pick') {
+          const [chooser] = await Promise.all([p.waitForEvent('filechooser', { timeout: 3000 }), p.locator(a).first().click({ timeout: 3000 })]);
+          if (away) await p.evaluate(away), await p.waitForTimeout(300);
+          await chooser.setFiles(v());
+          if (back) await p.waitForTimeout(300), await p.evaluate(back);
+        }
       } catch (e) { fail = 'STEP ' + k + ' ' + a; break; }
       await p.waitForTimeout(500);
     }
+    if (process.env.SHOTS && t.n.startsWith(process.env.ONLY || '')) await p.screenshot({ path: `${process.env.SHOTS}/${t.n.replace(/[^a-z]+/gi, '-')}.png` });
     await p.waitForTimeout(500);
     const log = await p.evaluate(() => window.__LOG__);
     const body = await p.evaluate(() => document.body.innerText);

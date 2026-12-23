@@ -5,10 +5,12 @@ import Icon from "@pw/components/Icon.vue";
 import AgentMark from "@pw/components/AgentMark.vue";
 import Back from "../parts/Back.vue";
 import Sheet from "../parts/Sheet.vue";
+import Pictures from "../parts/Pictures.vue";
 import ChatView from "./ChatView.vue";
 import { t } from "../lib/i18n";
 import { ask, back, canWrite, current, go, leaver, onEv, sign, tell, toast, view } from "../lib/store";
 import { agentName, agentOf, asks, atWork, bufferText, cellOf, FONT_SIZE, isChat, KEYS, keyData, kindName, makeTerm, MIN_FONT, useGrant, withCtrl } from "../lib/term";
+import { PICTURES_MAX, usePictures } from "../lib/pictures";
 import type { TabRow } from "../lib/types";
 
 const props = defineProps<{ id?: number }>();
@@ -117,6 +119,7 @@ async function start(): Promise<void> {
   ready = true;
   flush();
   void nextTick(toBottom);
+  void pictures.resume();
 }
 
 function setup(): void {
@@ -182,6 +185,23 @@ const alt = ref(false);
 const inputEl = ref<HTMLInputElement | null>(null);
 const dialog = computed(() => asks(tab.value));
 const writing = computed(() => grant.on.value && !ended.value && !dialog.value);
+
+// Pictures for the agent: once picked they go into its box by themselves, never sent; one the Mac
+// didn't take waits over the keys with a button of its own. A chat tab's are its own view's
+// (this one is never `ready` there).
+const pictures = usePictures(id, { grant, ready: () => ready && !ended.value, landed: () => void putPictures() });
+const shots = computed(() => pictures.tray.images);
+const putting = ref(false);
+async function putPictures(): Promise<void> {
+  const images = [...shots.value];
+  if (!images.length || putting.value || !writing.value) return;
+  putting.value = true;
+  const done = await ask("tab.image", { tab: id, images: images.map((each) => each.data) }, "keys");
+  putting.value = false;
+  if (!done) return;
+  pictures.tray.images = shots.value.filter((each) => !images.includes(each));
+  grant.touch();
+}
 
 async function openWrite(): Promise<void> {
   if (await grant.open()) void nextTick(() => mode.value === "key" && inputEl.value?.focus());
@@ -447,6 +467,7 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
 
       <!-- writing -->
       <template v-else-if="writing">
+        <Pictures v-if="shots.length" :images="shots" @drop="pictures.drop"><button type="button" data-h="btn" data-cut="5" style="height:40px;flex:none" :disabled="putting" @click="putPictures">{{ t("pic.put") }}</button></Pictures>
         <div v-if="!land || mode === 'line'" style="display:flex;gap:6px;flex:none">
           <label data-h="field" class="fld" data-cut="5" style="flex:1;height:42px!important">
             <span class="mono" :style="`color:${tab.kind === 'shell' ? 'var(--run-text)' : 'var(--faint)'}`">{{ prompt }}</span>
@@ -476,6 +497,7 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
           <button type="button" data-h="btn" data-cut="3" @click="send('~')">~</button>
           <button type="button" data-h="btn" data-cut="3" @click="send('-')">-</button>
           <button type="button" data-h="btn" data-cut="3" style="flex:2;font-family:inherit!important" @click="paste">{{ t("term.paste") }}</button>
+          <button v-if="tone && pictures.can()" type="button" data-h="btn" data-cut="3" :aria-label="t('pic.add')" :disabled="putting || pictures.tray.picking || shots.length >= PICTURES_MAX" @click="pictures.pick()"><Icon name="image" :size="15" /></button>
         </div>
       </template>
 

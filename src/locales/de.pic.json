@@ -1,0 +1,11 @@
+{
+  "pic.add": "Bilder hinzufügen",
+  "pic.count": {
+    "one": "{n} Bild",
+    "other": "{n} Bilder"
+  },
+  "pic.remove": "Bild {n} entfernen",
+  "pic.most": "Du kannst höchstens {n} Bilder auf einmal senden.",
+  "pic.unread": "Das Telefon konnte eines der Bilder nicht lesen.",
+  "pic.put": "Ins Feld einfügen"
+}

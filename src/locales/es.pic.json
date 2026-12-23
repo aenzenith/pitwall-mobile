@@ -1,0 +1,11 @@
+{
+  "pic.add": "Añadir imágenes",
+  "pic.count": {
+    "one": "{n} imagen",
+    "other": "{n} imágenes"
+  },
+  "pic.remove": "Quitar la imagen {n}",
+  "pic.most": "Puedes enviar hasta {n} imágenes a la vez.",
+  "pic.unread": "El teléfono no pudo leer una de las imágenes.",
+  "pic.put": "Añadir al cuadro"
+}
