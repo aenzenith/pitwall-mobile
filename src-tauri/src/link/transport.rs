@@ -247,8 +247,10 @@ impl Session {
         args: Value,
         prompt: Option<(&str, &str)>,
     ) -> Result<Value> {
-        // A voice take's end waits for the Mac's whisper to write it down (`docs/PROTOCOL.md`).
-        let timeout = Duration::from_secs(if verb == "voice.end" { 120 } else { 30 });
+        // A voice take's end waits for the Mac's whisper to write it down (`docs/PROTOCOL.md`), and
+        // pictures (up to 5.6 MB) go over a slow line: a send cut midway ends the whole connection.
+        let pictures = args["images"].as_array().is_some_and(|images| !images.is_empty());
+        let timeout = Duration::from_secs(if verb == "voice.end" || pictures { 120 } else { 30 });
         let mut deadline = Instant::now() + timeout;
         let (id, sig) = if let Some((title, subtitle)) = prompt {
             // One sheet at a time. The writer is free meanwhile, so pings keep the line

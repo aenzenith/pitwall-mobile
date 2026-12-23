@@ -189,7 +189,7 @@ const writing = computed(() => grant.on.value && !ended.value && !dialog.value);
 // Pictures for the agent: once picked they go into its box by themselves, never sent; one the Mac
 // didn't take waits over the keys with a button of its own. A chat tab's are its own view's
 // (this one is never `ready` there).
-const pictures = usePictures(id, { grant, ready: () => ready && !ended.value, landed: () => void putPictures() });
+const pictures = usePictures(id, { tab: () => tab.value, grant, ready: () => ready && !ended.value, landed: () => void putPictures() });
 const shots = computed(() => pictures.tray.images);
 const putting = ref(false);
 async function putPictures(): Promise<void> {

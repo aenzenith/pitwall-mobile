@@ -237,7 +237,7 @@ const voice = useVoice({
 watch(grant.on, (on) => {
   if (!on) voice.cancel();
 });
-const pictures = usePictures(id, { grant, ready: () => ready && !ended.value, text });
+const pictures = usePictures(id, { tab: () => props.tab, grant, ready: () => ready && !ended.value, text });
 const shots = computed(() => pictures.tray.images);
 
 async function send(): Promise<void> {
@@ -249,7 +249,7 @@ async function send(): Promise<void> {
   sending.value = false;
   if (done) {
     if (body) mine.push(body);
-    lastSent = { text: body, images: sent };
+    if (sent.length) withShots = [...withShots, { text: body, images: sent }].slice(-3);
     pictures.tray.images = shots.value.filter((each) => !sent.includes(each));
     text.value = "";
     grant.touch();
@@ -259,15 +259,16 @@ async function send(): Promise<void> {
 }
 // What this phone sent and the agent never took goes back into the box, before what is typed there.
 const mine: string[] = [];
-// The last message's pictures, for the same.
-let lastSent: { text: string; images: Picture[] } | null = null;
+// The last messages that carried pictures, for the same.
+let withShots: { text: string; images: Picture[] }[] = [];
 watch(
   () => model.returned.length,
   () => {
     for (const said of model.returned.splice(0)) {
-      if (lastSent?.images.length && (lastSent.text ? said.includes(lastSent.text) : !said.trim())) {
-        pictures.tray.images = [...lastSent.images, ...shots.value].slice(0, PICTURES_MAX);
-        lastSent = null;
+      const back = withShots.filter((each) => (each.text ? said.includes(each.text) : !said.trim()));
+      if (back.length) {
+        pictures.tray.images = [...back.flatMap((each) => each.images), ...shots.value].slice(0, PICTURES_MAX);
+        withShots = withShots.filter((each) => !back.includes(each));
       }
       const own = mine.filter((each) => said.includes(each) && !text.value.includes(each));
       if (own.length) text.value = [...new Set(own), text.value.trim()].filter(Boolean).join("\n\n");

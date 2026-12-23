@@ -9,9 +9,13 @@ import { nextTick, onBeforeUnmount, reactive, watch } from "vue";
 
 import { canWrite, hello, link, toast } from "./store";
 import { t } from "./i18n";
+import type { TabRow } from "./types";
 
 export type Picture = { key: number; data: string };
 type Tray = {
+  /** The project and kind of the tab it is for: the Mac's tab numbers begin again with each start
+   * of Pitwall, so the same number may be another tab after the line comes back. */
+  whose: string | null;
   images: Picture[];
   /** The picker is up, or what it gave is still being read. */
   picking: boolean;
@@ -70,6 +74,8 @@ async function scaled(file: File): Promise<string | null> {
 export function usePictures(
   id: number,
   page: {
+    /** The tab as the Mac tells it, null until it does. */
+    tab: () => TabRow | null;
     grant: { on: { value: boolean }; open: () => Promise<boolean> };
     /** Whether the tab is read and watched: the Mac opens no grant before. */
     ready: () => boolean;
@@ -79,8 +85,20 @@ export function usePictures(
     landed?: () => void;
   },
 ) {
-  if (!trays.has(id)) trays.set(id, { images: [], picking: false, reopen: false, text: "" });
+  if (!trays.has(id)) trays.set(id, { whose: null, images: [], picking: false, reopen: false, text: "" });
   const tray = trays.get(id)!;
+  watch(
+    () => {
+      const tab = page.tab();
+      return tab && `${tab.project}\n${tab.kind}`;
+    },
+    (now) => {
+      if (!now) return;
+      if (tray.whose && tray.whose !== now) Object.assign(tray, { images: [], reopen: false, text: "" });
+      tray.whose = now;
+    },
+    { immediate: true },
+  );
   let gone = false;
   let resuming = false;
   if (page.text) {
@@ -89,6 +107,7 @@ export function usePictures(
   }
 
   function pick(): void {
+    const whose = tray.whose;
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
@@ -108,6 +127,7 @@ export function usePictures(
       let unread = false;
       for (const file of files.slice(0, room)) {
         const data = await scaled(file);
+        if (tray.whose !== whose) break;
         if (data) tray.images.push({ key: ++counter, data });
         else unread = true;
       }
