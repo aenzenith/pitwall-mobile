@@ -21,9 +21,9 @@
   "ask.next": "Siguiente",
   "ask.decline": "Saltar",
   "ask.viaNote": "Mis respuestas (desde el móvil):",
-  "ask.newer": "Para elegir esto también desde el móvil, hay que actualizar Pitwall en el Mac.",
-  "ask.newerShort": "Cuando se actualice el Mac",
-  "ask.newerCodex": "Para responder a las preguntas de Codex desde el móvil hay que actualizar Pitwall en el Mac. Mientras tanto, puedes detener el turno y escribir tu respuesta como mensaje.",
+  "ask.newer": "Para elegir esto también desde el móvil, hay que actualizar Pitwall en el ordenador.",
+  "ask.newerShort": "Tras actualizar",
+  "ask.newerCodex": "Para responder a las preguntas de Codex desde el móvil hay que actualizar Pitwall en el ordenador. Mientras tanto, puedes detener el turno y escribir tu respuesta como mensaje.",
   "ask.bio.answer": "Responder la pregunta",
   "ask.bio.decline": "Saltar la pregunta",
   "ask.bio.keep": "Seguir planificando",
@@ -65,11 +65,11 @@
   "ask.form.send": "Enviar",
   "ask.form.done": "Listo",
   "ask.form.url": "Abre la dirección, termina allí y vuelve para pulsar Listo.",
-  "ask.dialog": "Claude Code abrió una ventana que el chat no puede mostrar. La respondes en el terminal del Mac.",
+  "ask.dialog": "Claude Code abrió una ventana que el chat no puede mostrar. La respondes en el terminal del ordenador.",
   "wait.form.step": "Pregunta {n} de {all}",
   "wait.form.review": "Revisa tus respuestas",
   "wait.form.send": "Enviar respuestas",
-  "wait.barredBlind": "El móvil no pudo leer lo que permite este diálogo, así que no ofrece estas opciones. Las eliges en el Mac.",
-  "wait.permissionHintAll": "Mientras el diálogo está abierto, no se escribe ninguna tecla en la pestaña. El Mac comprueba que el diálogo sigue siendo el mismo antes de pulsar nada.",
-  "wait.cantRead": "El móvil no pudo leer este diálogo, así que no se puede responder desde aquí. Lo respondes en el Mac."
+  "wait.barredBlind": "El móvil no pudo leer lo que permite este diálogo, así que no ofrece estas opciones. Las eliges en el ordenador.",
+  "wait.permissionHintAll": "Mientras el diálogo está abierto, no se escribe ninguna tecla en la pestaña. El ordenador comprueba que el diálogo sigue siendo el mismo antes de pulsar nada.",
+  "wait.cantRead": "El móvil no pudo leer este diálogo, así que no se puede responder desde aquí. Lo respondes en el ordenador."
 }

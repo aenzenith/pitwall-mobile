@@ -18,9 +18,9 @@
   "ask.next": "下一步",
   "ask.decline": "跳过",
   "ask.viaNote": "我的回答（来自手机）：",
-  "ask.newer": "要在手机上也能选择这一项，需要更新 Mac 上的 Pitwall。",
-  "ask.newerShort": "Mac 更新后可用",
-  "ask.newerCodex": "要在手机上回答 Codex 的问题，需要更新 Mac 上的 Pitwall。在此之前，你可以停止这一轮，把答案作为消息发送。",
+  "ask.newer": "要在手机上也能选择这一项，需要更新电脑上的 Pitwall。",
+  "ask.newerShort": "电脑更新后可用",
+  "ask.newerCodex": "要在手机上回答 Codex 的问题，需要更新电脑上的 Pitwall。在此之前，你可以停止这一轮，把答案作为消息发送。",
   "ask.bio.answer": "回答问题",
   "ask.bio.decline": "跳过问题",
   "ask.bio.keep": "继续计划",
@@ -62,11 +62,11 @@
   "ask.form.send": "发送",
   "ask.form.done": "完成",
   "ask.form.url": "打开该地址并在那里完成，然后回来点“完成”。",
-  "ask.dialog": "Claude Code 打开了一个聊天无法显示的窗口。请在 Mac 的终端里回答它。",
+  "ask.dialog": "Claude Code 打开了一个聊天无法显示的窗口。请在电脑的终端里回答它。",
   "wait.form.step": "第 {n} 题，共 {all} 题",
   "wait.form.review": "检查你的回答",
   "wait.form.send": "发送回答",
-  "wait.barredBlind": "手机没能读出这个对话框允许的内容，所以不提供这些选项。请在 Mac 上选择。",
-  "wait.permissionHintAll": "对话框打开期间，不会向标签页写入任何按键。Mac 在按键前会确认对话框没有变化。",
-  "wait.cantRead": "手机没能读出这个对话框，所以无法在这里回答。请在 Mac 上回答。"
+  "wait.barredBlind": "手机没能读出这个对话框允许的内容，所以不提供这些选项。请在电脑上选择。",
+  "wait.permissionHintAll": "对话框打开期间，不会向标签页写入任何按键。电脑在按键前会确认对话框没有变化。",
+  "wait.cantRead": "手机没能读出这个对话框，所以无法在这里回答。请在电脑上回答。"
 }

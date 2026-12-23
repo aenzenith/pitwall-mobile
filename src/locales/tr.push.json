@@ -1,9 +1,9 @@
 {
   "push.title": "Bildirimler",
   "push.running": "UnifiedPush · {name} çalışıyor",
-  "push.unsent": "Mac henüz duymadı",
+  "push.unsent": "Bilgisayar henüz duymadı",
   "push.on": "Telefonu uyandır",
-  "push.onHint": "Mac bildirim servisi üzerinden yalnız boş bir uyandırma gönderir, telefon da kaç yeni olay olduğunu söyler.",
+  "push.onHint": "Bilgisayar bildirim servisi üzerinden yalnız boş bir uyandırma gönderir, telefon da kaç yeni olay olduğunu söyler.",
   "push.none": "Bu telefonda kurulu bir UnifiedPush servisi yoktur. ntfy bunlardan biridir; biri kurulunca bildirimleri buradan açabilirsin.",
   "push.denied": "Pitwall'ın bildirimleri telefonun ayarlarında kapalıdır.",
   "push.failed": "Bildirim servisi bu telefonu kaydedemedi. Servisi açıp yeniden dene.",
@@ -16,9 +16,9 @@
   "push.group.fuel": "Yakıt %90'ı geçti",
   "push.group.mail": "Yeni posta",
   "push.names": "Kilit ekranında proje adı",
-  "push.namesHint": "Ayrı bir anahtar ister ve Mac'te de açılmalıdır.",
-  "push.namesMac": "Mac'te Ayarlar › Telefon'da bu telefon için de aç. O zamana kadar kilit ekranında hiçbir ad görünmez.",
-  "push.send": "Mac'e bildir",
+  "push.namesHint": "Ayrı bir anahtar ister ve bilgisayarda de açılmalıdır.",
+  "push.namesMac": "Bilgisayarda Ayarlar › Telefon'da bu telefon için de aç. O zamana kadar kilit ekranında hiçbir ad görünmez.",
+  "push.send": "Bilgisayara bildir",
   "push.sign": "Bildirimler",
   "err.push.denied": "Pitwall'ın bildirim göstermesine izin verilmedi, bu yüzden hiçbir şey açılmadı.",
   "err.push.failed": "Bildirim servisi bu telefonu kaydedemedi.",
@@ -26,7 +26,7 @@
   "err.push.unregistered": "Bu telefon bir bildirim servisine kayıtlı değildir.",
   "err.push.none": "Bu telefonda kurulu bir bildirim servisi yoktur.",
   "err.push.push": "Bildirim servisi yanıt vermedi, bu yüzden hiçbir şey yapılmadı.",
-  "err.names.bad": "Mac'teki Pitwall bunu henüz bilmiyor. Önce onu güncelle.",
+  "err.names.bad": "Bilgisayardaki Pitwall bunu henüz bilmiyor. Önce onu güncelle.",
   "notify.count": {
     "one": "Pitwall'da {n} yeni olay var",
     "other": "Pitwall'da {n} yeni olay var"
@@ -36,7 +36,7 @@
     "other": "Pitwall'dan {n} yeni bildirim var"
   },
   "notify.open": "Ne olduğunu görmek için Pitwall'ı aç.",
-  "notify.channel": "Mac'teki olaylar",
+  "notify.channel": "Bilgisayardaki olaylar",
   "notify.event.claude-asking": "Claude soru sordu.",
   "notify.event.claude-permission": "Claude izin istiyor.",
   "notify.event.claude-finished": "Claude sırasını bitirdi.",

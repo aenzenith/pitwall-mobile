@@ -1,9 +1,9 @@
 {
   "push.title": "Notificaciones",
   "push.running": "UnifiedPush · {name} está en marcha",
-  "push.unsent": "El Mac aún no lo sabe",
+  "push.unsent": "El ordenador aún no lo sabe",
   "push.on": "Despertar este teléfono",
-  "push.onHint": "El Mac solo envía un aviso vacío a través del servicio push, y el teléfono dice cuántos eventos nuevos hay.",
+  "push.onHint": "El ordenador solo envía un aviso vacío a través del servicio push, y el teléfono dice cuántos eventos nuevos hay.",
   "push.none": "No hay ningún servicio UnifiedPush instalado en este teléfono. ntfy es uno de ellos, y cuando haya uno instalado podrás activar las notificaciones aquí.",
   "push.denied": "Las notificaciones de Pitwall están desactivadas en los ajustes del teléfono.",
   "push.failed": "El servicio push no pudo registrar este teléfono. Ábrelo y vuelve a intentarlo.",
@@ -16,9 +16,9 @@
   "push.group.fuel": "Combustible gastado al 90 %",
   "push.group.mail": "Correo nuevo",
   "push.names": "Nombres de proyecto en la pantalla de bloqueo",
-  "push.namesHint": "Necesita una clave propia y también hay que activarlo en el Mac.",
-  "push.namesMac": "Actívalo también para este teléfono en Ajustes › Teléfono del Mac. Hasta entonces la pantalla de bloqueo no muestra ningún nombre.",
-  "push.send": "Avisar al Mac",
+  "push.namesHint": "Necesita una clave propia y también hay que activarlo en el ordenador.",
+  "push.namesMac": "Actívalo también para este teléfono en Ajustes › Teléfono del ordenador. Hasta entonces la pantalla de bloqueo no muestra ningún nombre.",
+  "push.send": "Avisar al ordenador",
   "push.sign": "Notificaciones",
   "err.push.denied": "Pitwall no puede mostrar notificaciones, así que no se activó nada.",
   "err.push.failed": "El servicio push no pudo registrar este teléfono.",
@@ -26,7 +26,7 @@
   "err.push.unregistered": "Este teléfono no está registrado en ningún servicio push.",
   "err.push.none": "No hay ningún servicio push instalado en este teléfono.",
   "err.push.push": "El servicio push no respondió, así que no se hizo nada.",
-  "err.names.bad": "Pitwall en el Mac aún no conoce esto. Actualízalo primero.",
+  "err.names.bad": "Pitwall en el ordenador aún no conoce esto. Actualízalo primero.",
   "notify.count": {
     "one": "{n} evento nuevo en Pitwall",
     "other": "{n} eventos nuevos en Pitwall"
@@ -36,7 +36,7 @@
     "other": "{n} avisos nuevos de Pitwall"
   },
   "notify.open": "Abre Pitwall para ver qué pasó.",
-  "notify.channel": "Eventos del Mac",
+  "notify.channel": "Eventos del ordenador",
   "notify.event.claude-asking": "Claude tiene una pregunta.",
   "notify.event.claude-permission": "Claude pide permiso.",
   "notify.event.claude-finished": "Claude terminó su turno.",

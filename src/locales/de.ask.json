@@ -21,9 +21,9 @@
   "ask.next": "Weiter",
   "ask.decline": "Überspringen",
   "ask.viaNote": "Meine Antworten (vom Telefon):",
-  "ask.newer": "Damit du das auch am Telefon wählen kannst, muss Pitwall auf dem Mac aktualisiert werden.",
-  "ask.newerShort": "Nach dem Mac-Update",
-  "ask.newerCodex": "Um Codex' Fragen vom Telefon zu beantworten, muss Pitwall auf dem Mac aktualisiert werden. Bis dahin kannst du den Zug stoppen und deine Antwort als Nachricht schreiben.",
+  "ask.newer": "Damit du das auch am Telefon wählen kannst, muss Pitwall auf dem Computer aktualisiert werden.",
+  "ask.newerShort": "Nach dem Update",
+  "ask.newerCodex": "Um Codex' Fragen vom Telefon zu beantworten, muss Pitwall auf dem Computer aktualisiert werden. Bis dahin kannst du den Zug stoppen und deine Antwort als Nachricht schreiben.",
   "ask.bio.answer": "Frage beantworten",
   "ask.bio.decline": "Frage überspringen",
   "ask.bio.keep": "Weiter planen",
@@ -65,11 +65,11 @@
   "ask.form.send": "Senden",
   "ask.form.done": "Fertig",
   "ask.form.url": "Öffne die Adresse, schließ es dort ab und tippe dann hier auf Fertig.",
-  "ask.dialog": "Claude Code hat ein Fenster geöffnet, das der Chat nicht zeigen kann. Du beantwortest es im Terminal auf dem Mac.",
+  "ask.dialog": "Claude Code hat ein Fenster geöffnet, das der Chat nicht zeigen kann. Du beantwortest es im Terminal auf dem Computer.",
   "wait.form.step": "Frage {n} von {all}",
   "wait.form.review": "Antworten prüfen",
   "wait.form.send": "Antworten senden",
-  "wait.barredBlind": "Das Telefon konnte nicht lesen, was dieser Dialog erlaubt, deshalb bietet es diese Optionen nicht an. Du wählst sie am Mac.",
-  "wait.permissionHintAll": "Solange der Dialog offen ist, wird keine Taste in den Tab geschrieben. Der Mac prüft vor dem Tastendruck, ob der Dialog noch derselbe ist.",
-  "wait.cantRead": "Das Telefon konnte diesen Dialog nicht lesen, deshalb lässt er sich hier nicht beantworten. Du beantwortest ihn am Mac."
+  "wait.barredBlind": "Das Telefon konnte nicht lesen, was dieser Dialog erlaubt, deshalb bietet es diese Optionen nicht an. Du wählst sie am Computer.",
+  "wait.permissionHintAll": "Solange der Dialog offen ist, wird keine Taste in den Tab geschrieben. Der Computer prüft vor dem Tastendruck, ob der Dialog noch derselbe ist.",
+  "wait.cantRead": "Das Telefon konnte diesen Dialog nicht lesen, deshalb lässt er sich hier nicht beantworten. Du beantwortest ihn am Computer."
 }

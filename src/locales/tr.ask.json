@@ -18,9 +18,9 @@
   "ask.next": "İleri",
   "ask.decline": "Yanıtlamadan geç",
   "ask.viaNote": "Cevaplarım (telefondan):",
-  "ask.newer": "Bunun telefondan da seçilebilmesi için Mac'teki Pitwall'un güncellenmesi gerekir.",
-  "ask.newerShort": "Mac güncellenince",
-  "ask.newerCodex": "Codex'in sorusunu telefondan cevaplamak için Mac'teki Pitwall'un güncellenmesi gerekir. O zamana kadar turu durdurup cevabını mesaj olarak yazabilirsin.",
+  "ask.newer": "Bunun telefondan da seçilebilmesi için bilgisayardaki Pitwall'un güncellenmesi gerekir.",
+  "ask.newerShort": "Bilgisayar güncellenince",
+  "ask.newerCodex": "Codex'in sorusunu telefondan cevaplamak için bilgisayardaki Pitwall'un güncellenmesi gerekir. O zamana kadar turu durdurup cevabını mesaj olarak yazabilirsin.",
   "ask.bio.answer": "Soruyu cevapla",
   "ask.bio.decline": "Soruyu geç",
   "ask.bio.keep": "Plana devam et",
@@ -62,11 +62,11 @@
   "ask.form.send": "Gönder",
   "ask.form.done": "Tamamladım",
   "ask.form.url": "Adresi aç, işlemi orada bitir, sonra dönüp Tamamladım'a bas.",
-  "ask.dialog": "Claude Code sohbetin gösteremediği bir pencere açtı. Onu Mac'te terminalde cevaplarsın.",
+  "ask.dialog": "Claude Code sohbetin gösteremediği bir pencere açtı. Onu bilgisayarda terminalde cevaplarsın.",
   "wait.form.step": "Soru {n}/{all}",
   "wait.form.review": "Yanıtlarını gözden geçir",
   "wait.form.send": "Yanıtları gönder",
-  "wait.barredBlind": "Telefon bu diyaloğun neye izin verdiğini okuyamadığı için bunları sunmaz. Onları Mac'te seçersin.",
-  "wait.permissionHintAll": "Diyalog açıkken sekmeye tuş yazılmaz. Mac, tuşa basmadan önce diyaloğun hâlâ aynı olduğuna bakar.",
-  "wait.cantRead": "Telefon bu diyaloğu okuyamadı, bu yüzden buradan cevaplanamaz. Mac'te cevaplarsın."
+  "wait.barredBlind": "Telefon bu diyaloğun neye izin verdiğini okuyamadığı için bunları sunmaz. Onları bilgisayarda seçersin.",
+  "wait.permissionHintAll": "Diyalog açıkken sekmeye tuş yazılmaz. Bilgisayar, tuşa basmadan önce diyaloğun hâlâ aynı olduğuna bakar.",
+  "wait.cantRead": "Telefon bu diyaloğu okuyamadı, bu yüzden buradan cevaplanamaz. Bilgisayarda cevaplarsın."
 }

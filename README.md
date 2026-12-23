@@ -19,33 +19,33 @@ or Codex is waiting on you. This app brings it to your phone: the projects and t
 sessions and what they wait for, the outputs, the board, the laps, fuel, today's work, the
 checkpoint, Delta and the terminals. You answer a permission or a question, reply to a finished
 session, start a server, give a card to an agent, and type into a terminal tab. Where you write, you
-can also speak: the Mac writes it down with its own speech model and puts the text in the box.
+can also speak: the computer writes it down with its own speech model and puts the text in the box.
 
-The phone talks to the Pitwall on your Mac directly, over your local network or
+The phone talks to the Pitwall on your computer directly, over your local network or
 [Tailscale](https://tailscale.com). There is no server in between and no account. Notifications,
 if you turn them on, come through a [UnifiedPush](https://unifiedpush.org) app on the phone, such
-as ntfy: the Mac sends it an empty wake, and the phone asks the Mac itself what happened. The one
+as ntfy: the computer sends it an empty wake, and the phone asks the computer itself what happened. The one
 other request the app makes is to GitHub, for a newer version of itself (see [Updates](#updates)).
 
 ## How it stays safe
 
 - **Paired, never discovered.** You pair the phone by scanning a QR code that Pitwall shows in
   Settings › Phone, then compare six digits on both screens. Every connection after that is a
-  [Noise](https://noiseprotocol.org) handshake with the keys you paired, so the phone and the Mac
+  [Noise](https://noiseprotocol.org) handshake with the keys you paired, so the phone and the computer
   answer no one else.
-- **Every act is signed.** Anything that changes something on the Mac asks for your fingerprint,
+- **Every act is signed.** Anything that changes something on the computer asks for your fingerprint,
   face or screen lock first, and carries a signature made by a key that never leaves the phone's
-  secure hardware. The Mac checks it, and checks what this phone may do, before it acts.
-- **The Mac decides.** What a phone may do (watch, answer or manage, and whether it may watch or
-  write the terminals) is set on the Mac and changed only there. Writing into a terminal is
+  secure hardware. The computer checks it, and checks what this phone may do, before it acts.
+- **The computer decides.** What a phone may do (watch, answer or manage, and whether it may watch or
+  write the terminals) is set on the computer and changed only there. Writing into a terminal is
   granted per tab and ends when you stop typing, after a time limit, or when the phone locks.
-- **No blind approvals.** A permission is answered only as it stands on the Mac at that moment. A
+- **No blind approvals.** A permission is answered only as it stands on the computer at that moment. A
   choice that would let an agent go on without asking again is never made from the phone.
-- **Locked by default.** The app opens locked, every time, and the key that reaches the Mac is
+- **Locked by default.** The app opens locked, every time, and the key that reaches the computer is
   unsealed only while it is unlocked.
-- **Nothing kept.** The phone keeps the Mac's address and its own sealed keys. It keeps no copy
-  of your projects, outputs or conversations: it shows what the Mac sends while it is connected.
-  What you say is held in the Mac's memory until it is written down, then dropped.
+- **Nothing kept.** The phone keeps the computer's address and its own sealed keys. It keeps no copy
+  of your projects, outputs or conversations: it shows what the computer sends while it is connected.
+  What you say is held in the computer's memory until it is written down, then dropped.
 - **Empty wakes.** A notification's wake carries no project, event or time, so the push service
   sees only when the phone is woken. The lock screen names a project only if you turn that on at
   both ends, and the key that asks for it can ask for nothing else.
@@ -56,12 +56,12 @@ to the protocol goes into the Pitwall repository's copy too.
 
 ## Install
 
-1. On the Mac, update Pitwall and turn on **Settings › Phone › Allow phone access**.
+1. On the computer, update Pitwall and turn on **Settings › Phone › Allow phone access**.
 2. On the phone, download the APK from the
    [latest release](https://github.com/aenzenith/pitwall-mobile/releases/latest) and open it.
    Android asks you to let your browser or file manager install apps the first time.
 3. Open Pitwall on the phone, tap **Pair** and scan the code that **Settings › Phone › Pair a
-   phone** shows on the Mac.
+   phone** shows on the computer.
 
 The app needs a 64-bit ARM phone with Android 9 or later and a screen lock. It isn't on Google
 Play. Every release is signed with the same key, so a later version installs over the earlier one
@@ -113,11 +113,11 @@ default places there; set `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` when yours 
 
 ## Tests
 
-- `cargo test --manifest-path src-tauri/Cargo.toml`: the link, against a stand-in Mac.
+- `cargo test --manifest-path src-tauri/Cargo.toml`: the link, against a stand-in computer.
 - `npx vue-tsc --noEmit`: types.
 - `npx vitest run`: how a terminal's waiting dialog is read off its screen.
 - [`tools/harness`](tools/harness/README.md): the screens' behaviour in headless Chromium against a
-  mocked Mac.
+  mocked computer.
 
 ## License
 

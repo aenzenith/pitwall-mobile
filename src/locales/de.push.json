@@ -1,9 +1,9 @@
 {
   "push.title": "Benachrichtigungen",
   "push.running": "UnifiedPush · {name} läuft",
-  "push.unsent": "Der Mac weiß es noch nicht",
+  "push.unsent": "Der Computer weiß es noch nicht",
   "push.on": "Dieses Telefon wecken",
-  "push.onHint": "Der Mac schickt über den Push-Dienst nur ein leeres Wecksignal, und das Telefon sagt, wie viele neue Ereignisse es gibt.",
+  "push.onHint": "Der Computer schickt über den Push-Dienst nur ein leeres Wecksignal, und das Telefon sagt, wie viele neue Ereignisse es gibt.",
   "push.none": "Auf diesem Telefon ist kein UnifiedPush-Dienst installiert. ntfy ist einer davon, und sobald einer installiert ist, kannst du die Benachrichtigungen hier einschalten.",
   "push.denied": "Benachrichtigungen für Pitwall sind in den Einstellungen des Telefons ausgeschaltet.",
   "push.failed": "Der Push-Dienst konnte dieses Telefon nicht registrieren. Öffne ihn und versuche es noch einmal.",
@@ -16,9 +16,9 @@
   "push.group.fuel": "Tank zu 90 % verbraucht",
   "push.group.mail": "Neue Post",
   "push.names": "Projektnamen auf dem Sperrbildschirm",
-  "push.namesHint": "Das braucht einen eigenen Schlüssel und muss auch auf dem Mac eingeschaltet werden.",
-  "push.namesMac": "Schalte es auf dem Mac unter Einstellungen › Telefon auch für dieses Telefon ein. Bis dahin nennt der Sperrbildschirm keine Namen.",
-  "push.send": "Dem Mac sagen",
+  "push.namesHint": "Das braucht einen eigenen Schlüssel und muss auch auf dem Computer eingeschaltet werden.",
+  "push.namesMac": "Schalte es auf dem Computer unter Einstellungen › Telefon auch für dieses Telefon ein. Bis dahin nennt der Sperrbildschirm keine Namen.",
+  "push.send": "Dem Computer sagen",
   "push.sign": "Benachrichtigungen",
   "err.push.denied": "Pitwall darf keine Benachrichtigungen zeigen, deshalb wurde nichts eingeschaltet.",
   "err.push.failed": "Der Push-Dienst konnte dieses Telefon nicht registrieren.",
@@ -26,7 +26,7 @@
   "err.push.unregistered": "Dieses Telefon ist bei keinem Push-Dienst registriert.",
   "err.push.none": "Auf diesem Telefon ist kein Push-Dienst installiert.",
   "err.push.push": "Der Push-Dienst hat nicht geantwortet, deshalb ist nichts passiert.",
-  "err.names.bad": "Pitwall auf dem Mac kennt das noch nicht. Aktualisiere es zuerst.",
+  "err.names.bad": "Pitwall auf dem Computer kennt das noch nicht. Aktualisiere es zuerst.",
   "notify.count": {
     "one": "{n} neues Ereignis in Pitwall",
     "other": "{n} neue Ereignisse in Pitwall"
@@ -36,7 +36,7 @@
     "other": "{n} neue Meldungen von Pitwall"
   },
   "notify.open": "Öffne Pitwall, um zu sehen, was passiert ist.",
-  "notify.channel": "Ereignisse auf dem Mac",
+  "notify.channel": "Ereignisse auf dem Computer",
   "notify.event.claude-asking": "Claude hat eine Frage.",
   "notify.event.claude-permission": "Claude bittet um eine Berechtigung.",
   "notify.event.claude-finished": "Claude hat seinen Zug beendet.",

@@ -21,9 +21,9 @@
   "ask.next": "Next",
   "ask.decline": "Skip",
   "ask.viaNote": "My answers (from the phone):",
-  "ask.newer": "To pick this from your phone too, Pitwall on the Mac needs updating.",
-  "ask.newerShort": "After the Mac updates",
-  "ask.newerCodex": "Answering Codex's questions from your phone needs Pitwall on the Mac updated. Until then, you can stop the turn and write your answer as a message.",
+  "ask.newer": "To pick this from your phone too, Pitwall on the computer needs updating.",
+  "ask.newerShort": "After an update",
+  "ask.newerCodex": "Answering Codex's questions from your phone needs Pitwall on the computer updated. Until then, you can stop the turn and write your answer as a message.",
   "ask.bio.answer": "Answer the question",
   "ask.bio.decline": "Skip the question",
   "ask.bio.keep": "Keep planning",
@@ -65,11 +65,11 @@
   "ask.form.send": "Send",
   "ask.form.done": "Done",
   "ask.form.url": "Open the address, finish there, then come back and press Done.",
-  "ask.dialog": "Claude Code opened a window the chat can't show. You answer it in the terminal on the Mac.",
+  "ask.dialog": "Claude Code opened a window the chat can't show. You answer it in the terminal on the computer.",
   "wait.form.step": "Question {n} of {all}",
   "wait.form.review": "Review your answers",
   "wait.form.send": "Send answers",
-  "wait.barredBlind": "The phone couldn't read what this dialog allows, so it doesn't offer these. You pick them on the Mac.",
-  "wait.permissionHintAll": "Keys aren't written to the tab while the dialog is open. The Mac checks the dialog is still the same before it presses anything.",
-  "wait.cantRead": "The phone couldn't read this dialog, so it can't be answered from here. You answer it on the Mac."
+  "wait.barredBlind": "The phone couldn't read what this dialog allows, so it doesn't offer these. You pick them on the computer.",
+  "wait.permissionHintAll": "Keys aren't written to the tab while the dialog is open. The computer checks the dialog is still the same before it presses anything.",
+  "wait.cantRead": "The phone couldn't read this dialog, so it can't be answered from here. You answer it on the computer."
 }

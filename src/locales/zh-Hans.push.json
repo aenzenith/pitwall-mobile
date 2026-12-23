@@ -1,9 +1,9 @@
 {
   "push.title": "通知",
   "push.running": "UnifiedPush · {name} 正在运行",
-  "push.unsent": "Mac 还不知道",
+  "push.unsent": "电脑还不知道",
   "push.on": "唤醒这部手机",
-  "push.onHint": "Mac 只通过推送服务发送一个空的唤醒信号，手机会告诉你有多少新事件。",
+  "push.onHint": "电脑只通过推送服务发送一个空的唤醒信号，手机会告诉你有多少新事件。",
   "push.none": "这部手机上没有安装 UnifiedPush 服务。ntfy 就是其中之一，装好后就可以在这里打开通知。",
   "push.denied": "Pitwall 的通知在手机设置中已关闭。",
   "push.failed": "推送服务未能注册这部手机。请打开它再试一次。",
@@ -16,9 +16,9 @@
   "push.group.fuel": "额度已用 90%",
   "push.group.mail": "新邮件",
   "push.names": "锁屏上的项目名称",
-  "push.namesHint": "这需要单独的密钥，并且也要在 Mac 上打开。",
-  "push.namesMac": "请在 Mac 的 设置 › 手机 中也为这部手机打开它。在此之前锁屏不会显示任何名称。",
-  "push.send": "告诉 Mac",
+  "push.namesHint": "这需要单独的密钥，并且也要在电脑上打开。",
+  "push.namesMac": "请在电脑的 设置 › 手机 中也为这部手机打开它。在此之前锁屏不会显示任何名称。",
+  "push.send": "告诉电脑",
   "push.sign": "通知",
   "err.push.denied": "Pitwall 不能显示通知，所以什么也没有打开。",
   "err.push.failed": "推送服务未能注册这部手机。",
@@ -26,7 +26,7 @@
   "err.push.unregistered": "这部手机没有在任何推送服务中注册。",
   "err.push.none": "这部手机上没有安装推送服务。",
   "err.push.push": "推送服务没有响应，所以什么也没有做。",
-  "err.names.bad": "Mac 上的 Pitwall 还不支持这个。请先更新它。",
+  "err.names.bad": "电脑上的 Pitwall 还不支持这个。请先更新它。",
   "notify.count": {
     "other": "Pitwall 有 {n} 个新事件"
   },
@@ -34,7 +34,7 @@
     "other": "Pitwall 有 {n} 条新通知"
   },
   "notify.open": "打开 Pitwall 查看发生了什么。",
-  "notify.channel": "Mac 上的事件",
+  "notify.channel": "电脑上的事件",
   "notify.event.claude-asking": "Claude 有一个问题。",
   "notify.event.claude-permission": "Claude 正在请求权限。",
   "notify.event.claude-finished": "Claude 完成了它的回合。",

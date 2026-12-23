@@ -1,9 +1,9 @@
 {
   "push.title": "Notifications",
   "push.running": "UnifiedPush · {name} is running",
-  "push.unsent": "The Mac hasn't heard it yet",
+  "push.unsent": "The computer hasn't heard it yet",
   "push.on": "Wake this phone",
-  "push.onHint": "The Mac sends only an empty wake through the push service, and the phone says how many new events there are.",
+  "push.onHint": "The computer sends only an empty wake through the push service, and the phone says how many new events there are.",
   "push.none": "No UnifiedPush service is installed on this phone. ntfy is one of them, and once one is installed you can turn notifications on here.",
   "push.denied": "Notifications for Pitwall are turned off in the phone's settings.",
   "push.failed": "The push service couldn't register this phone. Open it and try again.",
@@ -16,9 +16,9 @@
   "push.group.fuel": "Fuel 90% used",
   "push.group.mail": "New mail",
   "push.names": "Project names on the lock screen",
-  "push.namesHint": "It takes a key of its own and has to be turned on on the Mac too.",
-  "push.namesMac": "Turn it on for this phone in Settings › Phone on the Mac too. Until then the lock screen names nothing.",
-  "push.send": "Tell the Mac",
+  "push.namesHint": "It takes a key of its own and has to be turned on on the computer too.",
+  "push.namesMac": "Turn it on for this phone in Settings › Phone on the computer too. Until then the lock screen names nothing.",
+  "push.send": "Tell the computer",
   "push.sign": "Notifications",
   "err.push.denied": "Pitwall may not show notifications, so nothing was turned on.",
   "err.push.failed": "The push service couldn't register this phone.",
@@ -26,7 +26,7 @@
   "err.push.unregistered": "This phone isn't registered with a push service.",
   "err.push.none": "No push service is installed on this phone.",
   "err.push.push": "The push service didn't answer, so nothing was done.",
-  "err.names.bad": "Pitwall on the Mac doesn't know this yet. Update it first.",
+  "err.names.bad": "Pitwall on the computer doesn't know this yet. Update it first.",
   "notify.count": {
     "one": "{n} new event in Pitwall",
     "other": "{n} new events in Pitwall"
@@ -36,7 +36,7 @@
     "other": "{n} new notices from Pitwall"
   },
   "notify.open": "Open Pitwall to see what happened.",
-  "notify.channel": "Events on the Mac",
+  "notify.channel": "Events on the computer",
   "notify.event.claude-asking": "Claude has a question.",
   "notify.event.claude-permission": "Claude is asking for permission.",
   "notify.event.claude-finished": "Claude finished its turn.",
