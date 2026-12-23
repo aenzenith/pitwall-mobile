@@ -177,8 +177,7 @@ const OTHER = [
         <span class="hint">Kaydır ya da yana çevir.</span>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <span style="display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;padding:0 6px;flex:1"><Icon name="eye" :size="16" />İzliyorsun</span>
-        <button type="button" class="big" data-h="btn" data-primary data-tone="claude" data-cut="6" style="flex:1.4"><Icon name="shield" :size="16" />Yazmayı aç</button>
+        <button type="button" class="big" data-h="btn" data-primary data-tone="claude" data-cut="6" style="flex:1"><Icon name="shield" :size="16" />Yazmayı aç</button>
       </div>
     </div>
     <template v-if="s === 'term-bio'">

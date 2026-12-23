@@ -327,8 +327,7 @@ async function stop(): Promise<void> {
     </template>
 
     <div v-else-if="canWrite" style="display:flex;gap:8px;align-items:center;flex:none;margin-bottom:12px">
-      <span style="display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;padding:0 6px;flex:1"><Icon name="eye" :size="16" />{{ t("term.watching") }}</span>
-      <button type="button" class="big" data-h="btn" data-primary :data-tone="tone" data-cut="6" style="flex:1.4" :disabled="grant.busy.value" @click="grant.open()"><Icon name="shield" :size="16" />{{ t("term.open") }}</button>
+      <button type="button" class="big" data-h="btn" data-primary :data-tone="tone" data-cut="6" style="flex:1" :disabled="grant.busy.value" @click="grant.open()"><Icon name="shield" :size="16" />{{ t("term.open") }}</button>
     </div>
     <div v-else style="display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;padding:0 6px 12px;flex:none"><Icon name="eye" :size="16" />{{ t("term.watching") }}</div>
   </div>

@@ -481,8 +481,8 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
 
       <!-- watching -->
       <div v-else-if="!land" style="display:flex;gap:8px;align-items:center;flex:none">
-        <span style="display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;padding:0 6px;flex:1"><Icon name="eye" :size="16" />{{ t("term.watching") }}</span>
-        <button v-if="canWrite" type="button" class="big" data-h="btn" data-primary :data-tone="tone" data-cut="6" style="flex:1.4" :disabled="grant.busy.value" @click="openWrite"><Icon name="shield" :size="16" />{{ t("term.open") }}</button>
+        <button v-if="canWrite" type="button" class="big" data-h="btn" data-primary :data-tone="tone" data-cut="6" style="flex:1" :disabled="grant.busy.value" @click="openWrite"><Icon name="shield" :size="16" />{{ t("term.open") }}</button>
+        <span v-else style="display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;padding:0 6px;flex:1"><Icon name="eye" :size="16" />{{ t("term.watching") }}</span>
       </div>
     </div>
   </template>
