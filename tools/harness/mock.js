@@ -97,7 +97,7 @@
   H['wait.get'] = ({ handle }) => {
     const w = view.waits.find((x) => x.handle === handle) || view.waits[0];
     // A chat's card waiting (Pitwall 1.43 on): the chat's own request, never a screen.
-    const chat = scn.chatwait && w.handle === 'h2' ? { tab: 14, pending: [{ type: 'control_request', request_id: 'r2', request: { subtype: 'can_use_tool', tool_name: 'AskUserQuestion', input: { questions: [
+    const chat = scn.chatwait && w.handle === 'h2' ? { tab: 14, pending: [{ requestId: 'r2', request: { subtype: 'can_use_tool', tool_name: 'AskUserQuestion', input: { questions: [
       { question: 'KDV oranı boş olan faturalarda ne gösterilsin?', header: 'Boş oran', multiSelect: false, options: [{ label: 'Varsayılan %20', description: '' }, { label: 'Uyarı rozeti', description: '' }] },
       { question: 'Hangi listelerde sütun görünsün?', header: 'Listeler', multiSelect: true, options: [{ label: 'Fatura listesi', description: '' }, { label: 'Taslaklar', description: '' }] },
     ] } } }] } : null;

@@ -54,6 +54,8 @@
   };
   if (scn.perm) chatFrames.push({ type: 'control_request', request_id: 'r1', request: Object.assign({ subtype: 'can_use_tool' }, ['question', 'plan', 'form'].includes(scn.perm) ? {} : { decision_reason: 'Para hesapları için brick/money paketini kurar.' }, PERMS[scn.perm] || { tool_name: 'Bash', input: { command: 'composer require brick/money' } }) });
   if (scn.phase) chatFrames.push({ type: 'assistant', uuid: 'a9', message: { id: 'm9', content: [{ type: 'tool_use', id: 't9', name: 'Task', input: { description: 'Testleri gözden geçir' } }] } }, { type: 'stream_event', event: { type: 'content_block_start', content_block: { type: scn.phase === 'writing' ? 'text' : scn.phase } } });
-  H['chat.open'] = () => ({ frames: chatFrames, seq: 5, title: 'Fatura listesi', agent: 'claude', cursor: scn.older ? 'c1' : null, turnBegan: scn.asks ? Date.now() - 707000 : undefined });
+  // The cards still open, named as the Mac names them (`ChatPending`): `requestId`, not the frame's `request_id`.
+  const open = chatFrames.filter((f) => f.type === 'control_request').map((f) => ({ requestId: f.request_id, request: f.request }));
+  H['chat.open'] = () => ({ frames: chatFrames, pending: open, seq: 5, title: 'Fatura listesi', agent: 'claude', cursor: scn.older ? 'c1' : null, turnBegan: scn.asks ? Date.now() - 707000 : undefined });
   H['chat.older'] = () => ({ frames: [{ type: 'user', uuid: 'o1', message: { role: 'user', content: 'Önce listeyi oku.' } }], cursor: null });
 })();

@@ -15,12 +15,12 @@ import { t } from "../lib/i18n";
 import { md } from "../lib/md";
 import { back, canAnswer, go, lastErr, leaver, macTakesAll, now, probe, sign, terminalRight, toast, view } from "../lib/store";
 import ChatAsk from "../parts/ChatAsk.vue";
-import type { ChatCard } from "../lib/term";
+import { openCards, type ChatCard, type OpenCard } from "../lib/term";
 import { joined, useVoice } from "../lib/voice";
 import { readScreenAsk, type ScreenAsk, type ScreenRow } from "@pw/lib/screenAsk";
 import type { ScreenDialog } from "../lib/types";
 
-type Got = { handle: string; kind: "permission" | "question" | "finished" | "blocked"; agent: Agent; project: string; projectName: string; tool: string | null; tab: number | null; dialog: ScreenDialog | null; chat?: { tab: number; pending: { request_id: string; request: any }[] } | null; last: string | null };
+type Got = { handle: string; kind: "permission" | "question" | "finished" | "blocked"; agent: Agent; project: string; projectName: string; tool: string | null; tab: number | null; dialog: ScreenDialog | null; chat?: { tab: number; pending: OpenCard[] } | null; last: string | null };
 
 const props = defineProps<{ handle: string }>();
 const leave = leaver();
@@ -62,10 +62,7 @@ const answerable = computed(() => !!parsed.value);
 const form = computed(() => (parsed.value?.tabs.length ?? 0) > 0);
 const review = computed(() => !!parsed.value?.review);
 /** A chat's card waiting here: answered as the chat answers it. */
-const chatCard = computed<ChatCard | null>(() => {
-  const first = got.value?.chat?.pending?.[0];
-  return first ? { requestId: String(first.request_id), request: first.request } : null;
-});
+const chatCard = computed<ChatCard | null>(() => openCards(got.value?.chat?.pending)[0] ?? null);
 const multi = computed(() => !!dlg.value?.multi || !!parsed.value?.multi);
 const freeN = computed(() => dlg.value?.free ?? parsed.value?.rows.find((row) => row.free)?.n ?? null);
 const isFree = (row: ScreenRow): boolean => row.free || row.n === freeN.value;

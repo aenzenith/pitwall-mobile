@@ -281,7 +281,17 @@ function pathsOf(name: string, input: any): string[] {
 
 const CARD_KINDS = new Set(["can_use_tool", "elicitation", "request_user_dialog"]);
 /** A control request the chat shows as a card (a tool to allow, a form, Claude Code's own dialog). */
-export const isCardKind = (subtype: unknown): boolean => typeof subtype === "string" && CARD_KINDS.has(subtype);
+const isCardKind = (subtype: unknown): boolean => typeof subtype === "string" && CARD_KINDS.has(subtype);
+/** The cards still open as the Mac lists them (`chat.open`, `wait.get`). It names a card's request
+ * `requestId` there, though the frame that brought the card says `request_id`: taken by either. */
+export type OpenCard = { requestId?: string; request_id?: string; request: any };
+export function openCards(list: unknown): ChatCard[] {
+  if (!Array.isArray(list)) return [];
+  return (list as OpenCard[]).flatMap((each) => {
+    const id = each?.requestId ?? each?.request_id;
+    return typeof id === "string" && id && isCardKind(each.request?.subtype) ? [{ requestId: id, request: each.request }] : [];
+  });
+}
 const clip = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
 
 /** The short thing a tool call is about: its file, its command's first line, its pattern. */

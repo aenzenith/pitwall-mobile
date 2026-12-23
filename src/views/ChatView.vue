@@ -9,7 +9,7 @@ import VoiceTake from "../parts/VoiceTake.vue";
 import { t } from "../lib/i18n";
 import { joined, useVoice } from "../lib/voice";
 import { ask, canAnswer, canWrite, lastErr, macTakesAll, onEv, sign, tell, view } from "../lib/store";
-import { agentOf, applyFrame, isCardKind, newChat, paragraphs, pieces, setRunning, useGrant, type ChatCard, type ChatEntry } from "../lib/term";
+import { agentOf, applyFrame, newChat, openCards, paragraphs, pieces, setRunning, useGrant, type ChatCard, type ChatEntry, type OpenCard } from "../lib/term";
 import type { TabRow } from "../lib/types";
 
 const props = defineProps<{ tab: TabRow }>();
@@ -46,7 +46,7 @@ function flush(): void {
 
 async function open(): Promise<void> {
   failed.value = false;
-  const reply = await ask<{ frames: any[]; seq: number; cursor?: unknown; older?: unknown; pending?: { request_id: string; request: any }[]; turnBegan?: number | null }>("chat.open", { tab: id });
+  const reply = await ask<{ frames: any[]; seq: number; cursor?: unknown; older?: unknown; pending?: OpenCard[]; turnBegan?: number | null }>("chat.open", { tab: id });
   if (!reply) {
     failed.value = true;
     return;
@@ -55,7 +55,7 @@ async function open(): Promise<void> {
   // The cards still open are the Mac's word, as the window takes them: one whose frame went past
   // in a dropped queue is shown all the same.
   if (Array.isArray(reply.pending)) {
-    model.pending.splice(0, model.pending.length, ...reply.pending.filter((each) => isCardKind(each?.request?.subtype)).map((each) => ({ requestId: String(each.request_id), request: each.request })));
+    model.pending.splice(0, model.pending.length, ...openCards(reply.pending));
   }
   // When the turn under way began, as the Mac knows it (a Mac before this word: unknown, untimed).
   if (model.running && typeof reply.turnBegan === "number" && reply.turnBegan > 0) model.turnBegan = reply.turnBegan;
