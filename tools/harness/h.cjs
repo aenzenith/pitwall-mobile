@@ -12,7 +12,7 @@ exports.page = async (b, o = {}) => {
   await p.addInitScript('window.__SCN__=' + JSON.stringify(Object.assign({ lang }, o.scn || {})) + ';');
   if (o.dlg) await p.addInitScript('window.__DLG__=' + JSON.stringify(o.dlg) + ';');
   if (o.fail) await p.addInitScript('window.__FAIL__=' + JSON.stringify(o.fail) + ';');
-  for (const f of ['mock.js', 'mock-term.js', 'mock-more.js']) await p.addInitScript(fs.readFileSync(require('path').join(__dirname, f), 'utf8'));
+  for (const f of ['mock.js', 'mock-term.js', 'mock-more.js', 'mock-canvas.js']) await p.addInitScript(fs.readFileSync(require('path').join(__dirname, f), 'utf8'));
   await p.goto(process.env.HARNESS_URL || 'http://localhost:1460/');
   await p.waitForTimeout(1600);
   return p;

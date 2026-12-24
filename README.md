@@ -17,15 +17,17 @@
 [Pitwall](https://github.com/aenzenith/pitwall) runs your dev servers and tells you when Claude Code
 or Codex is waiting on you. This app brings it to your phone: the projects and their servers, the
 sessions and what they wait for, the outputs, the board, the laps, fuel, today's work, the
-checkpoint, Delta and the terminals. You answer a permission or a question, reply to a finished
-session, start a server, give a card to an agent, and type into a terminal tab. Where you write, you
+checkpoint, Delta, the canvases your agents put up and the terminals. You answer a permission or a question, reply to a finished
+session, decide on a canvas, start a server, give a card to an agent, and type into a terminal tab. Where you write, you
 can also speak: the computer writes it down with its own speech model and puts the text in the box.
 
 The phone talks to the Pitwall on your computer directly, over your local network or
 [Tailscale](https://tailscale.com). There is no server in between and no account. Notifications,
 if you turn them on, come through a [UnifiedPush](https://unifiedpush.org) app on the phone, such
-as ntfy: the computer sends it an empty wake, and the phone asks the computer itself what happened. The one
-other request the app makes is to GitHub, for a newer version of itself (see [Updates](#updates)).
+as ntfy: the computer sends it an empty wake, and the phone asks the computer itself what happened. The app
+also asks GitHub for a newer version of itself (see [Updates](#updates)). When you open a canvas, its
+page may load the scripts, styles and fonts it names from unpkg, jsDelivr and Google Fonts, and from
+nowhere else.
 
 ## How it stays safe
 
@@ -43,6 +45,8 @@ other request the app makes is to GitHub, for a newer version of itself (see [Up
   choice that would let an agent go on without asking again is never made from the phone.
 - **Locked by default.** The app opens locked, every time, and the key that reaches the computer is
   unsealed only while it is unlocked.
+- **Canvases stand apart.** A page an agent wrote runs in a web view of its own, with no way to the app
+  and in a process of its own. It can mark your pick, but only your button sends an answer.
 - **Nothing kept.** The phone keeps the computer's address and its own sealed keys. It keeps no copy
   of your projects, outputs or conversations: it shows what the computer sends while it is connected.
   What you say is held in the computer's memory until it is written down, then dropped.

@@ -6,12 +6,13 @@ import Conn from "../parts/Conn.vue";
 import { ago, clock, count, percent, span } from "../lib/format";
 import { t } from "../lib/i18n";
 import { ask, go, goRoot, now, view } from "../lib/store";
+import { canvases, isOpen, openCanvases, pastCanvases, waitingCanvases } from "../lib/canvas";
 import type { SessionRow, WaitRow } from "../lib/types";
 import { dismiss, megabytes, start, strip, update } from "../lib/update";
 
 const v = computed(() => view.value);
 const reds = computed(() => (v.value?.runs ?? []).filter((run) => run.run === "failed" && !run.hidden));
-const total = computed(() => (v.value?.waits.length ?? 0) + reds.value.length);
+const total = computed(() => (v.value?.waits.length ?? 0) + waitingCanvases.value.length + reds.value.length);
 
 const kindLine = (kind: string, tool: string | null): string => (kind === "permission" ? (tool ? t("home.permissionTool", { tool }) : t("home.permission")) : t(`home.kind.${kind}`));
 const kindTone = (kind: string, agent: string): string => (kind === "permission" || kind === "question" ? `${agent}-t` : kind === "blocked" ? "warn-t" : "");
@@ -92,6 +93,11 @@ onMounted(async () => {
           <span class="tx"><span class="nm" :class="{ nofill: l.faint }">{{ l.text }}</span><span class="ln"><span class="pj">{{ w.projectName }}</span> · <span :class="kindTone(w.kind, w.agent)">{{ kindLine(w.kind, w.tool) }}</span></span></span>
           <span class="mt2"><span class="mt">{{ ago(w.since, now) }}</span><span v-if="l.place" class="pl">{{ l.place }}</span></span>
         </button>
+        <button v-for="c in waitingCanvases" :key="c.id" type="button" class="r" data-h="row" @click="go('canvas', { id: c.id })">
+          <span class="mk" :class="`${c.agent}-t`"><Icon name="layout" :size="17" /></span>
+          <span class="tx"><span class="nm">{{ c.title }}</span><span class="ln"><span class="pj">{{ c.projectName }}</span> · <span :class="isOpen(c) && c.questions ? `${c.agent}-t` : ''">{{ !isOpen(c) ? t("canvas.homeHeld") : c.questions ? t("canvas.homeDecides", { n: c.questions }) : t("canvas.homeLooks") }}</span></span></span>
+          <span class="mt2"><span class="mt">{{ ago(c.at, now) }}</span><span class="pl">{{ t("canvas.place") }}</span></span>
+        </button>
         <button v-for="run in reds" :key="run.project" type="button" class="r" data-h="row" @click="go('checkpoint')">
           <span class="mk bad-t"><Icon name="flag" :size="16" /></span>
           <span class="tx"><span class="nm">{{ run.projectName }}</span><span class="ln bad-t">{{ t("home.ciRed") }}</span></span>
@@ -126,6 +132,7 @@ onMounted(async () => {
     <section data-h="card" data-cut="6" style="padding:2px 6px">
       <div data-h="list">
         <button type="button" class="r" data-h="row" style="min-height:46px" @click="goRoot('projects')"><span class="mk faint-t"><Icon name="server" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ t("home.servers") }}</span><span class="ln">{{ t("home.serversLine", { n: running }) }}<template v-if="crashed.length"> · <span class="bad-t">{{ t("home.crashed", { name: crashed[0].name }) }}</span></template></span></span><span class="chev"><Icon name="chevron" :size="16" /></span></button>
+        <button v-if="canvases.length" type="button" class="r" data-h="row" style="min-height:46px" @click="go('canvases')"><span class="mk faint-t"><Icon name="layout" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ t("canvas.title") }}</span><span class="ln"><span v-if="openCanvases.length" class="claude-t">{{ t("canvas.rowWaiting", { n: openCanvases.length }) }}</span><template v-if="openCanvases.length && pastCanvases.length"> · </template><template v-if="pastCanvases.length">{{ t("canvas.rowPast", { n: pastCanvases.length }) }}</template></span></span><span class="chev"><Icon name="chevron" :size="16" /></span></button>
         <button v-if="v?.laps.jobs" type="button" class="r" data-h="row" style="min-height:46px" @click="go('laps')"><span class="mk lap-t"><Icon name="laps" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ t("home.laps") }}</span><span class="ln">{{ t("home.lapsLine", { n: v.laps.jobs }) }}<template v-if="v.laps.running"> · <span class="lap-t">{{ t("home.lapsRunning", { n: v.laps.running }) }}</span></template><template v-if="v.laps.unread"> · {{ t("home.lapsUnread", { n: v.laps.unread }) }}</template><template v-if="v.laps.failed"> · <span class="bad-t">{{ t("home.lapsFailed", { n: v.laps.failed }) }}</span></template></span></span><span class="chev"><Icon name="chevron" :size="16" /></span></button>
         <button type="button" class="r" data-h="row" style="min-height:46px" @click="go('today')"><span class="mk faint-t"><Icon name="clock" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ day ? t("home.today", { span: span(day.work * 60000) }) : t("home.todayShort") }}</span><span v-if="day" class="ln">{{ t("home.todayLine", { tokens: count(day.tokens), cost: Math.round(day.cost) }) }}</span></span><span class="chev"><Icon name="chevron" :size="16" /></span></button>
         <button v-if="(v?.runs.length ?? 0)" type="button" class="r" data-h="row" style="min-height:46px" @click="go('checkpoint')"><span class="mk faint-t"><Icon name="flag" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ t("checkpoint.title") }}</span><span class="ln">{{ t("home.runsLine", { red: reds.length, n: v?.runs.length ?? 0 }) }}</span></span><span class="chev"><Icon name="chevron" :size="16" /></span></button>

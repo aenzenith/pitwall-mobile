@@ -113,6 +113,8 @@ export type PhoneView = {
   tabs: TabRow[];
   runs: RunRow[];
   delta: boolean;
+  /** The canvases the agents put up, newest first (absent from a Mac before them). */
+  canvases?: CanvasRow[];
   /** This phone's notices as the Mac keeps them (absent from a Mac before them). */
   notices?: NoticesRow;
   seq: number;
@@ -121,6 +123,34 @@ export type PhoneView = {
 /** Whether the Mac has this phone's push address and for which events, whether it holds its news
  *  key and whether its own switch lets the lock screen name projects. Never the address. */
 export type NoticesRow = { wake: boolean; events: string[]; news: boolean; names: boolean };
+
+/** A canvas an agent put up: never its file, nor what it asks (`canvas.get`). */
+export type CanvasRow = {
+  id: string;
+  title: string;
+  project: string;
+  projectName: string;
+  agent: Agent;
+  stand: "waiting" | "dialog" | "starting" | "ended" | "away" | "unheard" | "typed" | "failed" | "sent" | "closed" | "past";
+  answered: boolean;
+  questions: number;
+  at: number;
+};
+export type CanvasOption = { id: string; label: string; anchor?: string };
+export type CanvasPick = string | string[] | boolean | number;
+export type CanvasQuestion = {
+  id: string;
+  type: "single" | "yesno" | "multi" | "number" | "text";
+  title?: string;
+  question: string;
+  options?: CanvasOption[];
+  recommended?: CanvasPick;
+  unit?: string;
+  min?: number;
+  max?: number;
+};
+/** `canvas.get`: `page` is the word its bytes are read by, on this connection alone. */
+export type CanvasReply = { canvas: CanvasRow; questions: CanvasQuestion[]; page?: string; refusal?: "gone" | "notHtml" | "tooBig" | "unguarded" };
 
 /** `hello`'s answer: what this phone may do, as the Mac decides it. */
 export type Hello = {
@@ -142,6 +172,8 @@ export type Hello = {
   asks?: number;
   /** 1: the Mac takes pictures with a chat's message and into an agent's terminal; an older one doesn't say. */
   images?: number;
+  /** 1: the Mac shows its canvases and wakes the phone for a new one; an older one doesn't say. */
+  canvases?: number;
 };
 
 /** A dialog read off a tab's screen by the Mac (`wait.get`). */

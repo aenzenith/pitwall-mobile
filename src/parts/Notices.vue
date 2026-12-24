@@ -6,7 +6,7 @@ import Icon from "@pw/components/Icon.vue";
 import Sheet from "./Sheet.vue";
 import { t } from "../lib/i18n";
 import { DEFAULT_EVENTS, GROUPS, pushNames, pushOff, pushOn, pushSend, pushState, type PushState } from "../lib/push";
-import { fail, view } from "../lib/store";
+import { fail, hello, view } from "../lib/store";
 
 const state = ref<PushState | null>(null);
 const busy = ref(false);
@@ -18,7 +18,10 @@ const mac = computed(() => view.value?.notices ?? null);
 const distributors = computed(() => state.value?.distributors ?? []);
 const on = computed(() => !!state.value?.registered);
 const picked = computed(() => distributors.value.find((each) => each.id === state.value?.picked) ?? null);
-const events = computed(() => draft.value ?? (mac.value?.wake ? mac.value.events : DEFAULT_EVENTS));
+// A Mac before the canvases knows no such event, and turns down a list that names it.
+const canvases = computed(() => !!hello.value?.canvases);
+const groups = computed(() => GROUPS.filter((each) => each.key !== "canvas" || canvases.value));
+const events = computed(() => (draft.value ?? (mac.value?.wake ? mac.value.events : DEFAULT_EVENTS)).filter((each) => each !== "canvas" || canvases.value));
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((each) => b.includes(each));
 // The Mac lacks the address, holds an older one or other events, or still holds one this phone no
 // longer has (turned off while the Mac was out of reach). A Mac before notices says nothing.
@@ -125,7 +128,7 @@ function names(event: Event): void {
           <input type="checkbox" role="switch" data-h="switch" :checked="on" :disabled="busy" @change="toggle" />
         </label>
         <template v-if="on">
-          <div v-for="group in GROUPS" :key="group.key" class="opt" data-h="row" style="min-height:40px" @click="tick(group.boxes)"><span data-h="check" :aria-checked="ticked(group.boxes)"></span>{{ t(`push.group.${group.key}`) }}</div>
+          <div v-for="group in groups" :key="group.key" class="opt" data-h="row" style="min-height:40px" @click="tick(group.boxes)"><span data-h="check" :aria-checked="ticked(group.boxes)"></span>{{ t(`push.group.${group.key}`) }}</div>
           <label class="r" data-h="row" style="min-height:52px">
             <span class="tx"><span class="nm" style="font-size:13.5px">{{ t("push.names") }}</span><span class="ln" style="white-space:normal">{{ state.names && mac && !mac.names ? t("push.namesMac") : t("push.namesHint") }}</span></span>
             <input type="checkbox" role="switch" data-h="switch" :checked="!!state.names" :disabled="busy" @change="names" />

@@ -16,6 +16,8 @@ import Checkpoint from "./views/Checkpoint.vue";
 import Today from "./views/Today.vue";
 import Settings from "./views/Settings.vue";
 import Delta from "./views/Delta.vue";
+import Canvas from "./views/Canvas.vue";
+import Canvases from "./views/Canvases.vue";
 import Onboard from "./views/Onboard.vue";
 import States from "./views/States.vue";
 import TerminalList from "./views/TerminalList.vue";
@@ -49,6 +51,8 @@ const page = computed(() => {
     case "card": return { component: Card, props: { id: p.id, project: p.project ?? null }, key: `card:${p.id}` };
     case "laps": return { component: Laps, props: {}, key: "laps" };
     case "lap": return { component: Lap, props: { id: p.id }, key: `lap:${p.id}` };
+    case "canvases": return { component: Canvases, props: {}, key: "canvases" };
+    case "canvas": return { component: Canvas, props: { id: p.id }, key: `canvas:${p.id}` };
     case "fuel": return { component: Fuel, props: {}, key: "fuel" };
     case "checkpoint": return { component: Checkpoint, props: {}, key: "checkpoint" };
     case "today": return { component: Today, props: {}, key: "today" };

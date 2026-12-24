@@ -1,0 +1,15 @@
+[package]
+name = "tauri-plugin-pitcanvas"
+version = "0.1.0"
+authors = [ "Mustafa Sarı" ]
+description = "The canvases of the Pitwall phone app: a page nobody read, in a web view of its own"
+edition = "2024"
+rust-version = "1.92"
+exclude = ["/examples", "/dist-js", "/guest-js", "/node_modules"]
+links = "tauri-plugin-pitcanvas"
+
+[dependencies]
+tauri = { version = "2.13.1" }
+
+[build-dependencies]
+tauri-plugin = { version = "2.8.1", features = ["build"] }

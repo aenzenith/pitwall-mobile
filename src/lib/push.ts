@@ -34,9 +34,10 @@ export const pushOff = (subtitle: string) => invoke<void>("push_off", { subtitle
 /** Makes or drops the news key and gives the Mac its half (signed `news.set`). */
 export const pushNames = (on: boolean, subtitle: string) => invoke<void>("push_names", { on, subtitle });
 
-/** The Mac's boxes (`relay::BOXES`) as the card's rows put them together. */
+/** The Mac's boxes (`relay::is_box`) as the card's rows put them together. */
 export const GROUPS = [
   { key: "asks", boxes: ["asked", "permission"] },
+  { key: "canvas", boxes: ["canvas"] },
   { key: "finished", boxes: ["finished", "card"] },
   { key: "failed", boxes: ["crashed", "lapFailed"] },
   { key: "code", boxes: ["code"] },
@@ -46,7 +47,7 @@ export const GROUPS = [
 ] as const;
 
 /** What a phone turning notices on is woken for until the user picks otherwise. */
-export const DEFAULT_EVENTS = ["asked", "permission", "finished", "card", "crashed", "lapFailed", "code"];
+export const DEFAULT_EVENTS = ["asked", "permission", "canvas", "finished", "card", "crashed", "lapFailed", "code"];
 
 /** The events the Mac names on the news line (`relay::offer`), each with its sentence. */
 const EVENTS = [
@@ -64,6 +65,7 @@ const EVENTS = [
   "codex-fuel-high",
   "antigravity-fuel-high",
   "card-review",
+  "canvas-ready",
   "lap-done",
   "lap-failed",
   "ci-failed",
