@@ -66,6 +66,10 @@ function days(list: number[] | undefined): string {
   return set.map((d) => new Date(2024, 0, d).toLocaleDateString(lang.value, { weekday: "short" })).join(", ");
 }
 
+/** The events a laps job may wait for, as the Mac names them. */
+type LapEvent = "card" | "ci" | "commit" | "server" | "vulnerability" | "meeting";
+const EVENTS = new Set<string>(["card", "ci", "commit", "server", "vulnerability", "meeting"] satisfies LapEvent[]);
+
 /** When a laps job runs, as a sentence ("Every 15 minutes", "Every day at 09:00"). */
 export function lapWhen(when: LapWhen | string | null | undefined): string {
   if (!when) return "";
@@ -84,6 +88,8 @@ export function lapWhen(when: LapWhen | string | null | undefined): string {
       return t("laps.when.refill");
     case "cron":
       return t("laps.when.cron", { expr: when.expr });
+    case "event":
+      return EVENTS.has(when.event) ? t(`laps.event.${when.event as LapEvent}`) : t("laps.when.event");
     default:
       return "";
   }

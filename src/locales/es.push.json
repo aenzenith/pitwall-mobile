@@ -16,6 +16,7 @@
   "push.group.lapDone": "Vueltas terminadas",
   "push.group.fuel": "Combustible gastado al 90 %",
   "push.group.mail": "Correo nuevo",
+  "push.group.night": "Fin del turno de noche",
   "push.names": "Nombres de proyecto en la pantalla de bloqueo",
   "push.namesHint": "Necesita una clave propia y también hay que activarlo en el ordenador.",
   "push.namesMac": "Actívalo también para este teléfono en Ajustes › Teléfono del ordenador. Hasta entonces la pantalla de bloqueo no muestra ningún nombre.",
@@ -59,5 +60,6 @@
   "notify.event.ci-green": "La CI vuelve a estar en verde.",
   "notify.event.review-asked": "Te pidieron una revisión.",
   "notify.event.pr-done": "Tu PR fue aprobado o fusionado.",
-  "notify.event.mail-new": "Llegó correo nuevo."
+  "notify.event.mail-new": "Llegó correo nuevo.",
+  "notify.event.night-done": "Terminó el turno de noche."
 }

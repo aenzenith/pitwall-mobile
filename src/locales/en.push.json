@@ -16,6 +16,7 @@
   "push.group.lapDone": "Finished laps",
   "push.group.fuel": "Fuel 90% used",
   "push.group.mail": "New mail",
+  "push.group.night": "Night shift over",
   "push.names": "Project names on the lock screen",
   "push.namesHint": "It takes a key of its own and has to be turned on on the computer too.",
   "push.namesMac": "Turn it on for this phone in Settings › Phone on the computer too. Until then the lock screen names nothing.",
@@ -59,5 +60,6 @@
   "notify.event.ci-green": "CI is green again.",
   "notify.event.review-asked": "Someone asked you for a review.",
   "notify.event.pr-done": "Your PR was approved or merged.",
-  "notify.event.mail-new": "New mail came in."
+  "notify.event.mail-new": "New mail came in.",
+  "notify.event.night-done": "The night shift is over."
 }

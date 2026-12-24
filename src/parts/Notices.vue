@@ -18,10 +18,11 @@ const mac = computed(() => view.value?.notices ?? null);
 const distributors = computed(() => state.value?.distributors ?? []);
 const on = computed(() => !!state.value?.registered);
 const picked = computed(() => distributors.value.find((each) => each.id === state.value?.picked) ?? null);
-// A Mac before the canvases knows no such event, and turns down a list that names it.
-const canvases = computed(() => !!hello.value?.canvases);
-const groups = computed(() => GROUPS.filter((each) => each.key !== "canvas" || canvases.value));
-const events = computed(() => (draft.value ?? (mac.value?.wake ? mac.value.events : DEFAULT_EVENTS)).filter((each) => each !== "canvas" || canvases.value));
+// A Mac before the canvases, or before the night shift, knows no such event, and turns down a list
+// that names it.
+const knows = (box: string) => (box === "canvas" ? !!hello.value?.canvases : box === "night" ? !!hello.value?.night : true);
+const groups = computed(() => GROUPS.filter((each) => each.boxes.every(knows)));
+const events = computed(() => (draft.value ?? (mac.value?.wake ? mac.value.events : DEFAULT_EVENTS)).filter(knows));
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((each) => b.includes(each));
 // The Mac lacks the address, holds an older one or other events, or still holds one this phone no
 // longer has (turned off while the Mac was out of reach). A Mac before notices says nothing.

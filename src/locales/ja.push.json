@@ -16,6 +16,7 @@
   "push.group.lapDone": "終わったラップ",
   "push.group.fuel": "燃料を 90% 使用",
   "push.group.mail": "新着メール",
+  "push.group.night": "夜勤の終了",
   "push.names": "ロック画面のプロジェクト名",
   "push.namesHint": "専用の鍵が必要で、コンピュータ側でもオンにする必要があります。",
   "push.namesMac": "コンピュータの 設定 › 電話 でもこの電話の分をオンにしてください。それまでロック画面には名前が出ません。",
@@ -57,5 +58,6 @@
   "notify.event.ci-green": "CI が緑に戻りました。",
   "notify.event.review-asked": "レビューを頼まれました。",
   "notify.event.pr-done": "あなたの PR が承認またはマージされました。",
-  "notify.event.mail-new": "新しいメールが届きました。"
+  "notify.event.mail-new": "新しいメールが届きました。",
+  "notify.event.night-done": "夜勤が終わりました。"
 }

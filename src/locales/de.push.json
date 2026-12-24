@@ -16,6 +16,7 @@
   "push.group.lapDone": "Fertige Runden",
   "push.group.fuel": "Tank zu 90 % verbraucht",
   "push.group.mail": "Neue Post",
+  "push.group.night": "Ende der Nachtschicht",
   "push.names": "Projektnamen auf dem Sperrbildschirm",
   "push.namesHint": "Das braucht einen eigenen Schlüssel und muss auch auf dem Computer eingeschaltet werden.",
   "push.namesMac": "Schalte es auf dem Computer unter Einstellungen › Telefon auch für dieses Telefon ein. Bis dahin nennt der Sperrbildschirm keine Namen.",
@@ -59,5 +60,6 @@
   "notify.event.ci-green": "CI ist wieder grün.",
   "notify.event.review-asked": "Jemand bittet dich um ein Review.",
   "notify.event.pr-done": "Dein PR wurde genehmigt oder gemergt.",
-  "notify.event.mail-new": "Neue Post ist da."
+  "notify.event.mail-new": "Neue Post ist da.",
+  "notify.event.night-done": "Die Nachtschicht ist zu Ende."
 }

@@ -44,6 +44,7 @@ export const GROUPS = [
   { key: "lapDone", boxes: ["lapDone"] },
   { key: "fuel", boxes: ["fuel"] },
   { key: "mail", boxes: ["mail"] },
+  { key: "night", boxes: ["night"] },
 ] as const;
 
 /** What a phone turning notices on is woken for until the user picks otherwise. */
@@ -73,6 +74,7 @@ const EVENTS = [
   "review-asked",
   "pr-done",
   "mail-new",
+  "night-done",
 ] as const;
 
 function words(): Record<string, unknown> {

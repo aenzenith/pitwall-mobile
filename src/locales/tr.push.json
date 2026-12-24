@@ -16,6 +16,7 @@
   "push.group.lapDone": "Biten tur",
   "push.group.fuel": "Yakıt %90'ı geçti",
   "push.group.mail": "Yeni posta",
+  "push.group.night": "Gece vardiyasının bitişi",
   "push.names": "Kilit ekranında proje adı",
   "push.namesHint": "Ayrı bir anahtar ister ve bilgisayarda de açılmalıdır.",
   "push.namesMac": "Bilgisayarda Ayarlar › Telefon'da bu telefon için de aç. O zamana kadar kilit ekranında hiçbir ad görünmez.",
@@ -59,5 +60,6 @@
   "notify.event.ci-green": "CI yeniden yeşile döndü.",
   "notify.event.review-asked": "Senden inceleme istendi.",
   "notify.event.pr-done": "PR'ın onaylandı ya da birleşti.",
-  "notify.event.mail-new": "Yeni posta geldi."
+  "notify.event.mail-new": "Yeni posta geldi.",
+  "notify.event.night-done": "Gece vardiyası bitti."
 }

@@ -16,6 +16,7 @@
   "push.group.lapDone": "完成的圈次",
   "push.group.fuel": "额度已用 90%",
   "push.group.mail": "新邮件",
+  "push.group.night": "夜班结束",
   "push.names": "锁屏上的项目名称",
   "push.namesHint": "这需要单独的密钥，并且也要在电脑上打开。",
   "push.namesMac": "请在电脑的 设置 › 手机 中也为这部手机打开它。在此之前锁屏不会显示任何名称。",
@@ -57,5 +58,6 @@
   "notify.event.ci-green": "CI 又变绿了。",
   "notify.event.review-asked": "有人请你审阅。",
   "notify.event.pr-done": "你的 PR 已被批准或合并。",
-  "notify.event.mail-new": "收到了新邮件。"
+  "notify.event.mail-new": "收到了新邮件。",
+  "notify.event.night-done": "夜班结束了。"
 }

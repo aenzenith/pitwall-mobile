@@ -174,6 +174,8 @@ export type Hello = {
   images?: number;
   /** 1: the Mac shows its canvases and wakes the phone for a new one; an older one doesn't say. */
   canvases?: number;
+  /** 1: the Mac wakes the phone once a night shift is over; an older one doesn't say. */
+  night?: number;
 };
 
 /** A dialog read off a tab's screen by the Mac (`wait.get`). */
@@ -230,7 +232,9 @@ export type LapWhen =
   | { kind: "every"; minutes: number; from?: string | null; to?: string | null; days?: number[] }
   | { kind: "once"; at: number }
   | { kind: "refill" }
-  | { kind: "cron"; expr: string };
+  | { kind: "cron"; expr: string }
+  /** When something happens in a project: a Mac after 1.49.0. */
+  | { kind: "event"; event: string };
 
 /** A laps job as `laps.list` gives it. */
 export type LapRow = {
