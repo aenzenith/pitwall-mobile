@@ -8,7 +8,7 @@ import { onBackButtonPress } from "@tauri-apps/api/app";
 import type { PluginListener } from "@tauri-apps/api/core";
 import { act, call, connect, isMacError, linkState, onLink, onMac, onPaired, setLockAfter, type MacEvent } from "./mac";
 import { followMac, t } from "./i18n";
-import type { Hello, LinkState, PhoneView } from "./types";
+import type { Hello, LinkState, PhoneView, WaitRow } from "./types";
 
 export const link = ref<LinkState>({ paired: false, mac: null, device: null, status: "off", via: null, hello: null });
 export const view = shallowRef<PhoneView | null>(null);
@@ -35,10 +35,55 @@ export function onEv(ev: string, fn: (data: any) => void): () => void {
   return () => set!.delete(fn);
 }
 
+// The finished turns the user said "Seen" to here: a session's handle (it means nothing off this
+// pairing) and when that turn ended. The Mac hears it too (`session.seen`), but one that doesn't
+// know the verb keeps the turn waiting, so the phone leaves it out by itself, over a restart as well.
+const SEEN_KEY = "pitwall.seen";
+const seen: Map<string, number> = (() => {
+  try {
+    return new Map(Object.entries(JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}")).filter((each): each is [string, number] => typeof each[1] === "number"));
+  } catch {
+    return new Map();
+  }
+})();
+const keepSeen = (): void => {
+  if (seen.size) localStorage.setItem(SEEN_KEY, JSON.stringify(Object.fromEntries(seen)));
+  else localStorage.removeItem(SEEN_KEY);
+};
+const over = (wait: WaitRow): boolean => wait.kind === "finished" && wait.since <= (seen.get(wait.handle) ?? -1);
+
+/** The Mac's view without the turns already seen here; a session's later turn waits again. */
+function unseen(next: PhoneView): PhoneView {
+  if (!seen.size) return next;
+  const gone = new Set(next.waits.filter(over).map((wait) => wait.handle));
+  // One the Mac no longer has waiting has nothing left to leave out.
+  const before = seen.size;
+  for (const handle of [...seen.keys()]) if (!gone.has(handle)) seen.delete(handle);
+  if (seen.size !== before) keepSeen();
+  if (!gone.size) return next;
+  return {
+    ...next,
+    waits: next.waits.filter((wait) => !gone.has(wait.handle)),
+    projects: next.projects.map((project) => ({
+      ...project,
+      sessions: project.sessions.map((session) => (gone.has(session.handle) && session.state === "finished" ? { ...session, state: "idle" as const } : session)),
+    })),
+  };
+}
+
 /** Takes a view unless a newer one is shown: `view.sub`'s reply and the events may cross on the way. */
 function takeView(next: PhoneView): void {
   if (view.value && next.seq < view.value.seq) return;
-  view.value = next;
+  view.value = unseen(next);
+}
+
+/** "Seen" on a finished turn: it leaves the lists here at once, and the Mac's too when it takes that. */
+export function markSeen(wait: WaitRow): void {
+  if (wait.kind !== "finished") return;
+  seen.set(wait.handle, wait.since);
+  keepSeen();
+  if (view.value) view.value = unseen(view.value);
+  if (canAnswer.value && (hello.value?.seen ?? 0) >= 1) void act("session.seen", { handle: wait.handle, since: wait.since }, t("wait.seen")).catch(() => undefined);
 }
 
 function heard(event: MacEvent): void {

@@ -9,7 +9,7 @@
   // `updLate`: GitHub answers after that many ms, a release found before still known.
   if (scn.updLate) localStorage.setItem('pitwall.update.latest', JSON.stringify({ version: '1.1.0', code: 1001000, apk: 'Pitwall-1.1.0-arm64.apk', size: 16777216, sha256: 'ab'.repeat(32) }));
   if (scn.updAuto === false) localStorage.setItem('pitwall.update.auto', '0');
-  const hello = { mac: 'MacBook Pro', level: scn.level, terminal: scn.terminal, shells: scn.shells, grant: { idle: 5, max: 30 }, lang: scn.lang, voice: scn.voice !== false, asks: scn.asks, images: scn.images === false ? undefined : 1 };
+  const hello = { mac: 'MacBook Pro', level: scn.level, terminal: scn.terminal, shells: scn.shells, grant: { idle: 5, max: 30 }, lang: scn.lang, voice: scn.voice !== false, asks: scn.asks, images: scn.images === false ? undefined : 1, seen: scn.seen === false ? undefined : 1 };
   const linkState = () => ({ paired: scn.paired, mac: scn.paired ? 'MacBook Pro' : null, device: 'dev1', status: scn.status, via: scn.status === 'up' ? scn.via : null, hello: scn.status === 'up' ? hello : null });
   // `oldMac`: a Mac from before the sessions' names, which sends no `name` key. The names are made up
   // in the language shown, for the site's pictures (`tr` written in the calls, the rest by its place).
@@ -112,7 +112,7 @@
   H['day.get'] = () => ({ rows: [{ project: 'kuzey-api', agent: 'claude', work: 130, wait: 20, turns: 40, tokens: 640000, cost: 18 }, { project: 'stok-takip', agent: 'claude', work: 95, wait: 15, turns: 22, tokens: 510000, cost: 12 }, { project: 'fatura-servis', agent: 'codex', work: 58, wait: 10, turns: 14, tokens: 380000, cost: 11 }] });
   H['checkpoint.get'] = () => view.runs;
   H['delta.get'] = () => ({ messages: [{ role: 'user', text: 'Bugün neler bitti, ne bekliyor?', at: min(5) }, { role: 'delta', text: 'Bugün 4 kart bitti. Şu an seni üç şey bekliyor.', at: min(4) }], cards: [{ id: 'dc1', title: 'Öneri', acts: [{ n: 0, text: "Kırmızı CI'ı Claude'a ver", tool: 'checkpoint_give', project: 'odeme-gecidi', detail: 'checkpoint_give project=odeme-gecidi' }, { n: 1, text: "Giriş ekranı kartını Bitti'ye al", tool: 'board_move', project: 'mobil-panel', detail: 'board_move card=k5 column=done' }] }] });
-  for (const v of ['wait.answer', 'question.answer', 'session.reply', 'card.done', 'server.start', 'server.stop', 'server.restart', 'command.run', 'command.stop', 'card.give', 'run.give', 'lap.pause', 'lap.run', 'quiet.set', 'delta.send', 'delta.answer', 'push.set', 'unpair', 'tab.write', 'tab.input', 'tab.paste', 'tab.image', 'tab.fit', 'chat.send', 'chat.stop', 'chat.answer', 'tab.close', 'tab.rename', 'tab.pin', 'tab.unwatch', 'chat.unwatch']) H[v] = () => ({});
+  for (const v of ['wait.answer', 'question.answer', 'session.reply', 'session.seen', 'card.done', 'server.start', 'server.stop', 'server.restart', 'command.run', 'command.stop', 'card.give', 'run.give', 'lap.pause', 'lap.run', 'quiet.set', 'delta.send', 'delta.answer', 'push.set', 'unpair', 'tab.write', 'tab.input', 'tab.paste', 'tab.image', 'tab.fit', 'chat.send', 'chat.stop', 'chat.answer', 'tab.close', 'tab.rename', 'tab.pin', 'tab.unwatch', 'chat.unwatch']) H[v] = () => ({});
   H['card.add'] = ({ title, note }) => ({ id: 'kn' + Math.random(), title, column: 'next', agent: 'claude', by: null, note, images: 0, state: null });
   H['tab.new'] = () => ({ tab: 99 });
   // Voice typing: the Mac writes a take down as one made-up sentence (a dropped one as nothing).

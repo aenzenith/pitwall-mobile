@@ -176,6 +176,8 @@ export type Hello = {
   canvases?: number;
   /** 1: the Mac wakes the phone once a night shift is over; an older one doesn't say. */
   night?: number;
+  /** 1: the Mac takes "Seen" on a finished turn (`session.seen`); an older one doesn't say. */
+  seen?: number;
 };
 
 /** A dialog read off a tab's screen by the Mac (`wait.get`). */

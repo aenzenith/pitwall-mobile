@@ -13,12 +13,12 @@ import VoiceTake from "../parts/VoiceTake.vue";
 import { ago } from "../lib/format";
 import { t } from "../lib/i18n";
 import { md } from "../lib/md";
-import { back, canAnswer, go, lastErr, leaver, macTakesAll, now, probe, sign, terminalRight, toast, view } from "../lib/store";
+import { back, canAnswer, go, lastErr, leaver, macTakesAll, markSeen, now, probe, sign, terminalRight, toast, view } from "../lib/store";
 import ChatAsk from "../parts/ChatAsk.vue";
 import { openCards, type ChatCard, type OpenCard } from "../lib/term";
 import { joined, useVoice } from "../lib/voice";
 import { readScreenAsk, type ScreenAsk, type ScreenRow } from "@pw/lib/screenAsk";
-import type { ScreenDialog } from "../lib/types";
+import type { ScreenDialog, WaitRow } from "../lib/types";
 
 type Got = { handle: string; kind: "permission" | "question" | "finished" | "blocked"; agent: Agent; project: string; projectName: string; tool: string | null; tab: number | null; dialog: ScreenDialog | null; chat?: { tab: number; pending: OpenCard[] } | null; last: string | null };
 
@@ -100,6 +100,8 @@ const wait = computed(() => {
   return w ? [w.kind, w.tool ?? "", w.since, w.tab ?? ""].join("|") : "";
 });
 let read: string | null = null;
+/** The wait whose last words are on the page. */
+let shown: WaitRow | null = null;
 let reading = 0;
 let away = 0;
 onBeforeUnmount(() => {
@@ -116,11 +118,14 @@ async function load(): Promise<void> {
   if (reading < 0) return;
   const mine = ++reading;
   read = wait.value;
+  const asked = waiting.value;
   failed.value = false;
   const reply = await probe<Got>("wait.get", { handle: props.handle });
   if (mine !== reading) return;
-  if (reply.data) take(reply.data);
-  else if (reply.err === "gone") {
+  if (reply.data) {
+    shown = asked;
+    take(reply.data);
+  } else if (reply.err === "gone") {
     gone.value = true;
     read = null;
   } else failed.value = true;
@@ -338,6 +343,12 @@ async function sendReply(): Promise<void> {
   } else follow();
 }
 
+/** "Seen": the turn waits no more, here or on the Mac. The one read here, not one that came after it. */
+function seenIt(): void {
+  leave();
+  if (shown) markSeen(shown);
+}
+
 const title = computed(() => got.value?.projectName ?? waiting.value?.projectName ?? "");
 const sub = computed(() => {
   const g = got.value;
@@ -444,17 +455,17 @@ const sub = computed(() => {
     <div class="sp"></div>
     <template v-if="canAnswer && got.kind === 'finished' && got.tab === null">
       <p class="hint" style="padding:0 4px 4px">{{ t("wait.elsewhere") }}</p>
-      <button type="button" class="big wide" data-h="btn" data-cut="6" style="margin-bottom:14px" @click="back()">{{ t("wait.seen") }}</button>
+      <button type="button" class="big wide" data-h="btn" data-cut="6" style="margin-bottom:14px" @click="seenIt">{{ t("wait.seen") }}</button>
     </template>
     <template v-else-if="canAnswer && got.kind === 'finished'">
       <label data-h="field" class="fld area" data-cut="5"><textarea v-model="reply" :placeholder="t('wait.replyHint')" autocomplete="off" autocapitalize="sentences"></textarea></label>
       <VoiceTake v-if="voice.on.value" :voice="voice" :tone="agent" />
       <div class="row2" style="margin-bottom:14px">
         <Mic v-if="voice.on.value" :voice="voice" />
-        <button type="button" class="big" data-h="btn" data-cut="6" @click="back()">{{ t("wait.seen") }}</button>
+        <button type="button" class="big" data-h="btn" data-cut="6" @click="seenIt">{{ t("wait.seen") }}</button>
         <button type="button" class="big" data-h="btn" data-primary :data-tone="agent" data-cut="6" :disabled="!reply.trim() || sending" @click="sendReply"><Icon name="send" :size="16" />{{ t("wait.reply") }}</button>
       </div>
     </template>
-    <button v-else type="button" class="big wide" data-h="btn" data-cut="6" style="margin-bottom:14px" @click="back()">{{ t("wait.seen") }}</button>
+    <button v-else type="button" class="big wide" data-h="btn" data-cut="6" style="margin-bottom:14px" @click="seenIt">{{ t("wait.seen") }}</button>
   </div>
 </template>

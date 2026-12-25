@@ -15,6 +15,7 @@ const TABLE: &[Row] = &[
     ("wait.answer", ["Answer the agent's dialog", "Ajanın diyaloğunu yanıtla", "Dialog des Agenten beantworten", "Responder al diálogo del agente", "Ответить на диалог агента", "エージェントのダイアログに答える", "回答智能体的对话框"]),
     ("question.answer", ["Answer the agent's question", "Ajanın sorusunu yanıtla", "Frage des Agenten beantworten", "Responder a la pregunta del agente", "Ответить на вопрос агента", "エージェントの質問に答える", "回答智能体的问题"]),
     ("chat.answer", ["Answer the chat's request", "Sohbetin isteğini yanıtla", "Anfrage des Chats beantworten", "Responder a la solicitud del chat", "Ответить на запрос чата", "チャットの要求に答える", "回答聊天的请求"]),
+    ("session.seen", ["Mark as seen", "Görüldü say", "Als gesehen markieren", "Marcar como visto", "Отметить как просмотренное", "確認済みにする", "标为已看"]),
     ("session.reply", ["Reply to the agent", "Ajana yanıt yaz", "Dem Agenten antworten", "Responder al agente", "Ответить агенту", "エージェントに返信する", "回复智能体"]),
     ("card.done", ["Move the card to Done", "Kartı Bitti'ye taşı", "Karte nach Erledigt verschieben", "Mover la tarjeta a Hecho", "Переместить карточку в «Готово»", "カードを完了に移す", "将卡片移到已完成"]),
     ("card.add", ["Add a card", "Kart ekle", "Karte hinzufügen", "Añadir una tarjeta", "Добавить карточку", "カードを追加する", "添加卡片"]),
