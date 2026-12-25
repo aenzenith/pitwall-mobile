@@ -537,7 +537,7 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
 
     <template v-else-if="menu === 'last'">
       <p class="h2">{{ t("term.menu.last") }}</p>
-      <div class="md" style="max-height:52vh;overflow-y:auto;user-select:text">
+      <div class="md" data-stretch style="max-height:52vh;overflow-y:auto;user-select:text">
         <p v-if="lastBusy" class="hint">{{ t("term.last.busy") }}</p>
         <p v-else-if="!lastText" class="hint">{{ t("term.last.none") }}</p>
         <template v-else><p v-for="(para, at) in lastText.split(/\n\s*\n/)" :key="at" style="white-space:pre-wrap">{{ para }}</p></template>

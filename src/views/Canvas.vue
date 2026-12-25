@@ -10,6 +10,7 @@ import Lock from "../parts/Lock.vue";
 import { answers, canvases, closePage, decision, draftOf, goPage, isOpen, keepSound, markPage, openLink, openPage, picked, pickRecommended, placePage, press, scrollPage, written, type Mark, type PageEvent } from "../lib/canvas";
 import { lang, t } from "../lib/i18n";
 import { canAnswer, canManage, holdBack, lastErr, leaver, probe, sign, tell, toast } from "../lib/store";
+import { useSheetDrag } from "../lib/sheetDrag";
 import type { CanvasOption, CanvasPick, CanvasQuestion, CanvasReply } from "../lib/types";
 
 const props = defineProps<{ id: string }>();
@@ -199,6 +200,11 @@ function closeSheet(): Promise<unknown> {
   return folding;
 }
 onBeforeUnmount(() => release?.());
+// Its handle folds it with a tap or pulled down.
+const sheetBox = ref<HTMLElement | null>(null);
+const drag = useSheetDrag(sheetBox, () => void closeSheet());
+const { sunk, held: dragging } = drag;
+watch(sheet, () => (sunk.value = 0));
 watch(deciding, (now) => {
   if (!now && sheet.value) void closeSheet();
 });
@@ -368,8 +374,8 @@ const troubled = computed(() => ["ended", "typed", "away", "unheard"].includes(r
       <button v-if="deciding" type="button" class="big" data-h="btn" data-primary :data-tone="agent" data-cut="6" @click="openSheet">{{ t(questions.length ? "canvas.decide" : "canvas.write") }}</button>
       <button v-else-if="open ? questions.length : told || held" type="button" class="big" data-h="btn" data-cut="6" @click="about = true">{{ t(open ? "canvas.readQuestions" : "canvas.look") }}</button>
     </div>
-    <div v-else class="cvsheet" :class="{ typing }" data-h="card" data-cut="10" @focusin="onField" @focusout="offField">
-      <button type="button" class="cvgrab" :aria-label="t('canvas.fold')" @click="closeSheet"><i></i></button>
+    <div v-else ref="sheetBox" class="cvsheet" :class="{ typing, dragging }" :style="sunk ? { transform: `translateY(${sunk}px)` } : undefined" data-h="card" data-cut="10" @focusin="onField" @focusout="offField">
+      <button type="button" class="cvgrab" :aria-label="t('canvas.fold')" @click="drag.wasDrag() || closeSheet()" @pointerdown="drag.down" @pointermove="drag.move" @pointerup="drag.up" @pointercancel="drag.up"><i></i></button>
       <div class="cvscroll">
         <section v-for="(q, n) in questions" :key="q.id" class="cvq">
           <div class="cvhead"><b :id="`q-${q.id}`" class="strong-t">{{ n + 1 }} · {{ q.title ?? q.question }}</b><span v-if="n === 0" class="hint">{{ done }} / {{ questions.length }}</span></div>
@@ -436,9 +442,11 @@ const troubled = computed(() => ["ended", "typed", "away", "unheard"].includes(r
 .cvsheet { flex: 0 1 auto; max-height: 58%; min-height: 0; box-sizing: border-box; margin: 8px 8px 10px; padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; }
 /* A field is written in: the sheet takes the page's room too, and any field can come over the keyboard. */
 .cvpage.typing { flex: 0 0 0; }
+.cvsheet { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cvsheet.dragging { transition: none; }
 .cvsheet.typing { flex: 1 1 0; max-height: none; }
 .cvsheet.typing .cvscroll { flex: 1 1 0; padding-bottom: 50vh; }
-.cvgrab { flex: none; height: 24px; display: flex; align-items: center; justify-content: center; }
+.cvgrab { touch-action: none; flex: none; height: 24px; display: flex; align-items: center; justify-content: center; }
 .cvgrab i { width: 38px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); }
 .cvscroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 18px; padding: 0 6px; margin: 0 -6px; }
 .cvscroll > * { flex: none; }

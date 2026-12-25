@@ -52,23 +52,23 @@ async function resume(row: HistoryRow): Promise<void> {
 <template>
   <Sheet @close="emit('close')">
     <p class="h2">{{ t("term.hist.title") }}</p>
-    <div data-h="list" style="margin:0 -4px">
+    <div class="pickhost" data-h="list" style="margin:0 -4px">
       <button type="button" class="r" data-h="row" style="min-height:44px" @click="picking = !picking">
         <span class="tx"><span class="nm" style="font-size:13.5px;font-weight:500">{{ t("term.new.where") }}</span></span>
         <span class="mt" style="color:var(--soft)">{{ chosen?.name ?? t("term.new.none") }}</span>
         <span class="chev"><Icon :name="picking ? 'chevron-down' : 'chevron'" :size="14" /></span>
       </button>
-      <template v-if="picking">
+      <div v-if="picking" class="picklist" data-stretch>
         <button v-for="project in projects" :key="project.key" type="button" class="r" data-h="row" style="min-height:40px;padding-left:22px" @click="where = project.key; picking = false">
           <span class="tx"><span class="nm" style="font-size:13.5px;font-weight:500">{{ project.name }}</span></span>
           <span v-if="project.key === where" class="run-t" style="display:flex"><Icon name="check" :size="15" /></span>
         </button>
-      </template>
+      </div>
     </div>
 
     <p v-if="list === null" class="p s" style="padding:6px 2px">{{ t("term.hist.reading") }}</p>
     <p v-else-if="!list.length" class="p s" style="padding:6px 2px">{{ t("term.hist.empty") }}</p>
-    <div v-else class="histlist" data-h="list" style="margin:0 -4px">
+    <div v-else class="histlist" data-h="list" data-stretch style="margin:0 -4px">
       <button v-for="row in list" :key="row.session" type="button" class="r" data-h="row" style="min-height:54px" :disabled="!canWrite || !!busy" @click="resume(row)">
         <span class="mk"><AgentMark :agent="row.agent" :size="15" /></span>
         <span class="tx">

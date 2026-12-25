@@ -144,7 +144,7 @@ function names(event: Event): void {
 
   <Sheet v-if="picking" @close="picking = false">
     <p class="h2">{{ t("push.pick") }}</p>
-    <div data-h="list" style="margin:0 -4px;max-height:55vh;overflow-y:auto">
+    <div data-h="list" data-stretch style="margin:0 -4px;max-height:55vh;overflow-y:auto">
       <button v-for="each in distributors" :key="each.id" type="button" class="opt" data-h="row" @click="start(each.id)"><span data-h="check" :aria-checked="each.id === state?.picked"></span>{{ each.name }}</button>
     </div>
   </Sheet>

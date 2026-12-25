@@ -121,7 +121,7 @@ async function give(): Promise<void> {
 
   <Sheet v-if="pickProject" @close="pickProject = false">
     <p class="h2">{{ t("board.pickProject") }}</p>
-    <div data-h="list" style="margin:0 -4px;max-height:50vh;overflow-y:auto">
+    <div data-h="list" data-stretch style="margin:0 -4px;max-height:50vh;overflow-y:auto">
       <button v-for="p in projects" :key="p.key" type="button" class="r" data-h="row" style="min-height:46px" @click="boardProject = p.key; pickProject = false"><span class="mk"><span data-h="dot" :data-tone="p.key === key ? 'run' : 'off'"></span></span><span class="tx"><span class="nm" style="font-size:14px">{{ p.name }}</span><span class="ln">{{ t("project.boardLine", { next: p.upNext, work: p.atWork, review: p.review }) }}</span></span></button>
     </div>
   </Sheet>

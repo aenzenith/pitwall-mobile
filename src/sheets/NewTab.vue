@@ -53,7 +53,7 @@ async function open(): Promise<void> {
         <span class="mt" style="color:var(--soft)">{{ chosen?.name ?? t("term.new.none") }}</span>
         <span class="chev"><Icon :name="picking ? 'chevron-down' : 'chevron'" :size="14" /></span>
       </button>
-      <div v-if="picking" class="picklist">
+      <div v-if="picking" class="picklist" data-stretch>
         <button v-for="project in projects" :key="project.key" type="button" class="r" data-h="row" style="min-height:40px;padding-left:22px" @click="where = project.key; picking = false">
           <span class="tx"><span class="nm" style="font-size:13.5px;font-weight:500">{{ project.name }}</span></span>
           <span v-if="project.key === where" class="run-t" style="display:flex"><Icon name="check" :size="15" /></span>
