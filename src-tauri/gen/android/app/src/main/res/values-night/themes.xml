@@ -1,6 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Theme.pitwall_mobile" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+        <!-- What shows until the page has drawn itself: the road's own dark, never a white flash. -->
+        <item name="android:windowBackground">@color/pitwall_ground</item>
     </style>
 </resources>

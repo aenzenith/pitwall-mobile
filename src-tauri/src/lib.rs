@@ -1,3 +1,4 @@
+mod bars;
 mod canvas;
 mod link;
 mod news;
@@ -157,7 +158,8 @@ pub fn run() {
         .plugin(tauri_plugin_pitvoice::init())
         .plugin(tauri_plugin_pitupdate::init())
         .plugin(tauri_plugin_pitcanvas::init())
-        .plugin(push::plugin());
+        .plugin(push::plugin())
+        .plugin(bars::plugin());
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
     builder
@@ -193,6 +195,7 @@ pub fn run() {
             link_lock_after,
             link_forget,
             device_secure,
+            bars::bars,
             push::push_state,
             push::push_on,
             push::push_send,
