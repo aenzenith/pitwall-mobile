@@ -349,6 +349,7 @@
   "delta.sub": "Claude · Gespräch auf dem Telefon",
   "delta.off": "Delta ist auf dem Computer ausgeschaltet oder läuft auf Codex, deshalb gibt es auf dem Telefon kein Delta.",
   "delta.empty": "Frag Delta, was gerade los ist, und es antwortet anhand dessen, was Pitwall sieht.",
+  "delta.working": "Delta sieht nach…",
   "delta.hint": "An Delta schreiben…",
   "delta.wants": "Delta möchte Folgendes tun",
   "delta.doSelected": "Auswahl ausführen",

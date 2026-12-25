@@ -316,6 +316,7 @@
   "delta.sub": "Claude · スマートフォンでの会話",
   "delta.off": "Deltaはコンピュータでオフになっているか、Codexで動いているため、スマートフォンではDeltaを使えません。",
   "delta.empty": "何が起きているかDeltaに尋ねると、Pitwallが見ている内容から答えてくれます。",
+  "delta.working": "Delta が確認しています…",
   "delta.hint": "Deltaにメッセージを書く…",
   "delta.wants": "Deltaが次のことをしたがっています",
   "delta.doSelected": "選択したものを実行",

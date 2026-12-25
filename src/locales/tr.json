@@ -316,6 +316,7 @@
   "delta.sub": "Claude · telefon konuşması",
   "delta.off": "Delta bilgisayarda kapalı ya da Codex'te çalışıyor, bu yüzden telefonda Delta yok.",
   "delta.empty": "Delta'ya neler olduğunu sor, Pitwall'ın gördüklerine göre cevaplar.",
+  "delta.working": "Delta bakıyor…",
   "delta.hint": "Delta'ya yaz…",
   "delta.wants": "Delta bunları yapmak istiyor",
   "delta.doSelected": "Seçilenleri yap",

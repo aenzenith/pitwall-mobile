@@ -316,6 +316,7 @@
   "delta.sub": "Claude · разговор на телефоне",
   "delta.off": "Delta выключена на компьютере или работает на Codex, поэтому на телефоне Delta нет.",
   "delta.empty": "Спросите Delta, что происходит, и она ответит по тому, что видит Pitwall.",
+  "delta.working": "Delta смотрит…",
   "delta.hint": "Напишите Delta…",
   "delta.wants": "Delta хочет сделать следующее",
   "delta.doSelected": "Выполнить выбранное",

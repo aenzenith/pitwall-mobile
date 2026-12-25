@@ -316,6 +316,7 @@
   "delta.sub": "Claude · 手机对话",
   "delta.off": "Delta 在电脑上已关闭，或者它运行在 Codex 上，所以手机上没有 Delta。",
   "delta.empty": "问问 Delta 现在是什么情况，它会根据 Pitwall 看到的内容来回答。",
+  "delta.working": "Delta 正在查看…",
   "delta.hint": "给 Delta 写点什么…",
   "delta.wants": "Delta 想做这些事",
   "delta.doSelected": "执行所选项",
