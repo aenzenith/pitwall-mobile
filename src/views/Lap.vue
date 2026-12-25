@@ -49,7 +49,7 @@ const tone = (r: string): string => (r === "ok" ? "run" : r === "failed" ? "bad"
     <p v-if="job.held" class="hint">{{ t("lap.held") }}</p>
     <template v-if="result?.result">
       <div class="lbl"><span>{{ t("lap.last") }}</span><b>{{ when(result.at) }}</b></div>
-      <div v-if="result.output?.length" class="scr" data-h="screen" style="font-size:11.5px;line-height:1.6;max-height:42vh;overflow:auto"><div v-for="(l, i) in result.output" :key="i">{{ l || "\u200b" }}</div></div>
+      <div v-if="result.output?.length" class="scr" data-h="screen" style="font-size:calc(var(--fs)*11.5px);line-height:1.6;max-height:42vh;overflow:auto"><div v-for="(l, i) in result.output" :key="i">{{ l || "\u200b" }}</div></div>
       <section v-if="result.text || !result.output?.length" data-h="card" data-cut="6" class="pad md"><div v-if="result.text" v-html="md(result.text)"></div><p v-else class="p" style="margin:0">{{ t("lap.noText") }}</p></section>
     </template>
     <template v-if="job.last">

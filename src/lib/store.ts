@@ -338,6 +338,10 @@ export function go(name: string, params?: Record<string, any>): void {
   } else history.pushState({ depth: stack.length }, "");
   void syncBack();
 }
+/** Another page in the place of the one on top (the next tab of a project): back goes where it went. */
+export function replace(name: string, params?: Record<string, any>): void {
+  if (stack.length) stack.splice(stack.length - 1, 1, { name, params });
+}
 export function back(): void {
   if (stack.length) history.back();
 }

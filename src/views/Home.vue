@@ -1,21 +1,45 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+// The Overview: the night road with what waits and what works on it, and over its foot the deck of
+// what waits on the user. Below, a scroll away, the instruments and the agents on their way.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import Icon from "@pw/components/Icon.vue";
 import AgentMark from "@pw/components/AgentMark.vue";
-import Conn from "../parts/Conn.vue";
-import { ago, clock, count, percent, span } from "../lib/format";
+import Deck from "../parts/Deck.vue";
+import RoadWords from "../parts/RoadWords.vue";
+import { agentName, clock, count, percent, span, when } from "../lib/format";
 import { t } from "../lib/i18n";
+import { laneOf, nextLap, reds, refills, waiting } from "../lib/night";
+import { across, HALF, look, stir } from "../lib/road";
 import { ask, go, goRoot, now, view } from "../lib/store";
-import { canvases, isOpen, openCanvases, pastCanvases, waitingCanvases } from "../lib/canvas";
-import type { SessionRow, WaitRow } from "../lib/types";
+import { canvases, openCanvases, pastCanvases } from "../lib/canvas";
+import type { FuelRow, SessionRow } from "../lib/types";
 import { dismiss, megabytes, start, strip, update } from "../lib/update";
+import { word } from "../lib/words";
 
 const v = computed(() => view.value);
-const reds = computed(() => (v.value?.runs ?? []).filter((run) => run.run === "failed" && !run.hidden));
-const total = computed(() => (v.value?.waits.length ?? 0) + waitingCanvases.value.length + reds.value.length);
 
-const kindLine = (kind: string, tool: string | null): string => (kind === "permission" ? (tool ? t("home.permissionTool", { tool }) : t("home.permission")) : t(`home.kind.${kind}`));
-const kindTone = (kind: string, agent: string): string => (kind === "permission" || kind === "question" ? `${agent}-t` : kind === "blocked" ? "warn-t" : "");
+/* ---------- the head ---------- */
+const projects = computed(() => v.value?.projects ?? []);
+const working = computed(() => {
+  const rows: { project: string; name: string; session: SessionRow; lead: Lead }[] = [];
+  for (const p of projects.value) for (const s of p.sessions) if (s.state === "working" || s.state === "background") rows.push({ project: p.key, name: p.name, session: s, lead: lead(s.name, s.place, p.name) });
+  return rows;
+});
+const running = computed(() => projects.value.filter((p) => p.server === "running" || p.server === "starting").length);
+const crashed = computed(() => projects.value.filter((p) => p.server === "crashed"));
+const title = computed(() => {
+  const n = waiting.value.length;
+  return !v.value ? t("home.title") : n ? t("night.waiting", { n, count: word(n) }) : t("home.calm");
+});
+const cap = (text: string): string => text.charAt(0).toLocaleUpperCase(document.documentElement.lang || undefined) + text.slice(1);
+const sub = computed(() => {
+  if (!v.value) return "";
+  const a = working.value.length;
+  const s = running.value;
+  const agents = a ? t("night.agents", { n: a, count: word(a, true) }) : t("night.noAgents");
+  const servers = s ? t("night.servers", { n: s, count: word(s, true) }) : t("night.noServers");
+  return cap(t("night.both", { agents, servers }));
+});
 
 // A session's row leads with its name: "New session" while it has none; where it runs when the
 // Mac sends no names (one from before them), the place then not said again beside the time.
@@ -25,95 +49,157 @@ const lead = (name: string | null | undefined, place: SessionRow["place"] | unde
   const short = place ? t(`placeShort.${place}`) : null;
   return name ? { text: name, faint: false, place: short } : { text: t("home.newSession"), faint: true, place: short };
 };
-
-const working = computed(() => {
-  const rows: { project: string; name: string; session: SessionRow; lead: Lead }[] = [];
-  for (const p of v.value?.projects ?? []) for (const s of p.sessions) if (s.state === "working" || s.state === "background") rows.push({ project: p.key, name: p.name, session: s, lead: lead(s.name, s.place, p.name) });
-  return rows;
-});
-
-const waits = computed(() => {
-  const place = (handle: string) => (v.value?.projects ?? []).flatMap((p) => p.sessions).find((s) => s.handle === handle)?.place;
-  return (v.value?.waits ?? []).map((w: WaitRow) => ({ wait: w, lead: lead(w.name, place(w.handle), w.projectName) }));
-});
-
 // A session in a tab the phone may see opens there (a chat as a chat); any other, its project.
-const open = (row: { project: string; session: SessionRow }) => {
-  const tab = row.session.tab;
+const open = (project: string, session: SessionRow) => {
+  const tab = session.tab;
   if (tab !== null && (v.value?.tabs ?? []).some((each) => each.id === tab)) go("tab", { id: tab });
-  else go("project", { key: row.project });
+  else go("project", { key: project });
 };
 
-const running = computed(() => (v.value?.projects ?? []).filter((p) => p.server === "running" || p.server === "starting").length);
-const crashed = computed(() => (v.value?.projects ?? []).filter((p) => p.server === "crashed"));
-
-const fuel = computed(() => {
-  const rows = v.value?.fuel ?? [];
-  const first = (agent: string) => rows.find((row) => row.agent === agent);
-  const list: { agent: "claude" | "codex" | "antigravity"; label: string; pct: number }[] = [];
-  const claude = first("claude");
-  const codex = first("codex");
-  if (claude?.session != null) list.push({ agent: "claude", label: t("home.fuel.session"), pct: claude.session });
-  if (claude?.week != null) list.push({ agent: "claude", label: t("home.fuel.week"), pct: claude.week });
-  if (codex?.week != null) list.push({ agent: "codex", label: t("home.fuel.week"), pct: codex.week });
-  const antigravity = first("antigravity");
-  if (antigravity?.session != null) list.push({ agent: "antigravity", label: t("home.fuel.session"), pct: antigravity.session });
-  if (antigravity?.week != null) list.push({ agent: "antigravity", label: t("home.fuel.week"), pct: antigravity.week });
-  return list;
+/** What comes next when nothing waits. */
+const next = computed(() => {
+  const refill = refills.value[0];
+  const lap = nextLap.value;
+  if (refill && (!lap || refill.at <= lap.next!)) return t("night.nextRefill", { agent: agentName(refill.agent), at: when(refill.at) });
+  return lap ? t("night.nextLap", { name: lap.name, at: when(lap.next) }) : "";
 });
-const fuelRead = computed(() => Math.max(0, ...(v.value?.fuel ?? []).map((row) => row.read ?? 0)));
 
-// The day's figures: work is counted in minutes in the day's rows.
+/* ---------- the instruments ---------- */
+/** An agent's account in use, by what is left of its nearer window; the week is the dial's shadow. */
+const fuel = computed(() =>
+  (["claude", "codex", "antigravity"] as const).flatMap((agent) => {
+    const row: FuelRow | undefined = (v.value?.fuel ?? []).find((each) => each.agent === agent);
+    const used = row?.session ?? row?.week;
+    if (!row || used == null) return [];
+    const at = row.session != null ? row.sessionRefill : row.weekRefill;
+    return [{ agent, left: Math.max(0, Math.round(100 - used)), week: row.session != null && row.week != null ? Math.max(0, Math.round(100 - row.week)) : null, at }];
+  }),
+);
 const day = ref<{ work: number; tokens: number; cost: number } | null>(null);
 onMounted(async () => {
   const reply = await ask<{ rows: { work: number; tokens: number; cost: number }[] }>("day.get");
   if (reply) day.value = reply.rows.reduce((sum, row) => ({ work: sum.work + row.work, tokens: sum.tokens + row.tokens, cost: sum.cost + row.cost }), { work: 0, tokens: 0, cost: 0 });
 });
+const dots = computed(() => projects.value.filter((p) => p.server !== "stopped").slice(0, 10));
+const runs = computed(() => (v.value?.runs ?? []).filter((run) => run.run !== "none" && !run.hidden));
+
+/* ---------- the road under it ---------- */
+const scroll = ref<HTMLElement | null>(null);
+const head = ref<HTMLElement | null>(null);
+const deck = ref<InstanceType<typeof Deck> | null>(null);
+const words = ref(1);
+const headFoot = ref(0);
+let box: { h: number; head: number; tops: number[]; middles: number[]; calm: number } | null = null;
+/** Where the cards stand, read when something of the page's size changed and never while it scrolls. */
+function measure(): void {
+  const el = scroll.value;
+  if (!el) return;
+  const down = el.scrollTop;
+  const y = (node: Element | null | undefined): number => (node ? node.getBoundingClientRect().top + down : window.innerHeight * 0.6);
+  const cards = [...el.querySelectorAll<HTMLElement>(".deck > .wc")];
+  box = { h: Math.max(1, window.innerHeight), head: head.value ? head.value.getBoundingClientRect().bottom + down : 120, tops: cards.map(y), middles: cards.map((card) => card.offsetLeft + card.offsetWidth / 2), calm: y(el.querySelector(".solo")) };
+  headFoot.value = Math.round(box.head);
+  aim();
+}
+/** The camera puts now right over the card shown and the horizon under the head, and leans to the
+ * card's lane; between two cards, between both. */
+function aim(): void {
+  const el = scroll.value;
+  if (!el || !box) return;
+  const down = el.scrollTop;
+  words.value = down >= 110 ? 0 : Math.round(Math.max(0, 1 - down / 120) * 50) / 50;
+  const rail = el.querySelector<HTMLElement>(".deck");
+  let top = box.calm;
+  let side = 0;
+  if (rail && box.tops.length) {
+    const mid = rail.scrollLeft + rail.clientWidth / 2;
+    let i = 0;
+    while (i < box.middles.length - 2 && mid > box.middles[i + 1]) i++;
+    const f = box.middles.length < 2 ? 0 : Math.max(0, Math.min(1, (mid - box.middles[i]) / (box.middles[i + 1] - box.middles[i])));
+    const mix = (a: number, b: number): number => a + (b - a) * f;
+    const lane = (k: number): number => {
+      const at = laneOf(waiting.value[Math.min(k, waiting.value.length - 1)]?.project ?? "");
+      return at < 0 ? 0 : across(at) * HALF;
+    };
+    top = mix(box.tops[i], box.tops[i + 1] ?? box.tops[i]);
+    side = mix(lane(i), lane(i + 1)) * 0.2;
+  }
+  const near = Math.max(0.34, (top - 34) / box.h);
+  look({ near, horizon: Math.min(near - 0.15, box.head / box.h + 0.025), width: 1.2, side, light: Math.max(0.12, 1 - down / 330) }, { moves: down < 340 });
+}
+function scrolled(): void {
+  aim();
+  stir(200);
+}
+let sized: ResizeObserver | null = null;
+onMounted(() => {
+  sized = new ResizeObserver(measure);
+  if (scroll.value) sized.observe(scroll.value);
+  for (const el of scroll.value?.querySelectorAll(".first, .hd") ?? []) sized.observe(el);
+  void nextTick(measure);
+});
+onBeforeUnmount(() => sized?.disconnect());
+/** The deck moved, or a card came, went or grew. */
+let asked = 0;
+function moved(): void {
+  aim();
+  if (!asked) asked = requestAnimationFrame(() => ((asked = 0), measure()));
+}
 </script>
 
 <template>
-  <div class="top">
-    <div class="grow"><div class="ttl">{{ t("home.title") }}</div><div class="sub">{{ t("home.sub", { mac: v?.mac ?? "", n: v?.projects.length ?? 0 }) }}</div></div>
-    <Conn />
-    <button type="button" data-h="btn" data-quiet data-cut="4" style="width:40px;height:40px" :aria-label="t('settings.title')" @click="go('settings')"><Icon name="settings" :size="19" /></button>
-  </div>
-  <div class="body scroll">
-    <section v-if="strip && update.latest" data-h="card" data-cut="6" style="display:flex;gap:10px;align-items:center;padding:8px 8px 8px 14px">
-      <span class="run-t" style="display:flex"><Icon name="download" :size="18" /></span>
-      <span style="flex:1;min-width:0"><span class="strong-t" style="font-weight:600;font-size:13.5px">{{ t("update.title", { version: update.latest.version }) }}</span><br /><span class="hint">{{ t("update.stripMeta", { size: megabytes(update.latest.size) }) }}</span></span>
-      <button type="button" data-h="btn" data-primary data-cut="4" style="height:34px;padding:0 14px" @click="start">{{ t("update.button") }}</button>
-      <button type="button" data-h="btn" data-quiet data-cut="4" style="width:34px;height:34px" :aria-label="t('update.dismiss')" @click="dismiss"><Icon name="close" :size="15" /></button>
-    </section>
-    <section v-if="!v" data-h="card" data-cut="6" class="pad"><p class="p s">{{ t("common.loading") }}</p></section>
-    <section v-else-if="total" data-h="card" data-tone="claude" data-cut="6" class="pad" style="padding:8px 6px 6px">
-      <div class="lbl" style="padding:4px 8px 6px"><span style="display:flex;gap:8px;align-items:center"><span data-h="dot" data-tone="claude" data-pulse></span>{{ t("home.waiting") }}</span><b>{{ total }}</b></div>
-      <div data-h="list">
-        <button v-for="{ wait: w, lead: l } in waits" :key="w.handle" type="button" class="r" data-h="row" @click="go('wait', { handle: w.handle })">
-          <span class="mk"><AgentMark :agent="w.agent" :size="15" /></span>
-          <span class="tx"><span class="nm" :class="{ nofill: l.faint }">{{ l.text }}</span><span class="ln"><span class="pj">{{ w.projectName }}</span> · <span :class="kindTone(w.kind, w.agent)">{{ kindLine(w.kind, w.tool) }}</span></span></span>
-          <span class="mt2"><span class="mt">{{ ago(w.since, now) }}</span><span v-if="l.place" class="pl">{{ l.place }}</span></span>
-        </button>
-        <button v-for="c in waitingCanvases" :key="c.id" type="button" class="r" data-h="row" @click="go('canvas', { id: c.id })">
-          <span class="mk" :class="`${c.agent}-t`"><Icon name="layout" :size="17" /></span>
-          <span class="tx"><span class="nm">{{ c.title }}</span><span class="ln"><span class="pj">{{ c.projectName }}</span> · <span :class="isOpen(c) && c.questions ? `${c.agent}-t` : ''">{{ !isOpen(c) ? t("canvas.homeHeld") : c.questions ? t("canvas.homeDecides", { n: c.questions }) : t("canvas.homeLooks") }}</span></span></span>
-          <span class="mt2"><span class="mt">{{ ago(c.at, now) }}</span><span class="pl">{{ t("canvas.place") }}</span></span>
-        </button>
-        <button v-for="run in reds" :key="run.project" type="button" class="r" data-h="row" @click="go('checkpoint')">
-          <span class="mk bad-t"><Icon name="flag" :size="16" /></span>
-          <span class="tx"><span class="nm">{{ run.projectName }}</span><span class="ln bad-t">{{ t("home.ciRed") }}</span></span>
-        </button>
-      </div>
-    </section>
-    <section v-else data-h="card" data-cut="6" class="pad" style="display:flex;gap:12px;align-items:center">
-      <span class="run-t"><Icon name="check" :size="20" /></span>
-      <div><div class="strong-t" style="font-weight:600">{{ t("home.calm") }}</div><p class="p s" style="margin-top:2px">{{ t("home.calmHint") }}</p></div>
+  <RoadWords v-if="v" :shown="words" :top="headFoot" @card="(id) => deck?.show(id)" @session="open" />
+  <div ref="scroll" class="scrolls home" @scroll.passive="scrolled">
+    <div class="first">
+      <header ref="head" class="top hd hand">
+        <div class="grow"><h1 class="ttl">{{ title }}</h1><p class="sub">{{ sub }}</p></div>
+        <button type="button" data-h="btn" data-quiet data-cut="5" :aria-label="t('settings.title')" @click="go('settings')"><Icon name="settings" :size="22" /></button>
+      </header>
+      <section v-if="strip && update.latest" class="upd" data-h="card" data-cut="8">
+        <span class="run-t"><Icon name="download" :size="19" /></span>
+        <span class="tx"><strong>{{ t("update.title", { version: update.latest.version }) }}</strong><em>{{ t("update.stripMeta", { size: megabytes(update.latest.size) }) }}</em></span>
+        <button type="button" data-h="btn" data-primary data-cut="5" @click="start">{{ t("update.button") }}</button>
+        <button type="button" data-h="btn" data-quiet data-cut="5" :aria-label="t('update.dismiss')" @click="dismiss"><Icon name="close" :size="17" /></button>
+      </section>
+      <div class="gap"></div>
+      <section v-if="!v" class="solo" data-h="pane" data-cut="16 5 16 5"><p class="p">{{ t("common.loading") }}</p></section>
+      <Deck v-else-if="waiting.length" ref="deck" @move="moved" />
+      <section v-else class="solo" data-h="pane" data-cut="16 5 16 5">
+        <h2 class="h2">{{ t("night.open") }}</h2>
+        <p class="p">{{ t("night.openHint") }}<template v-if="next"> {{ next }}</template></p>
+      </section>
+    </div>
+
+    <section v-if="v" class="inst" :aria-label="t('night.instruments')">
+      <button type="button" class="it wide" data-h="card" data-cut="8" data-press @click="go('fuel')">
+        <span v-for="row in fuel" :key="row.agent" class="dl"><span class="dial" data-h="dial" :data-v="row.left" :data-ghost="row.week ?? undefined" :data-tone="row.agent"></span><b>{{ percent(row.left) }}</b><AgentMark :agent="row.agent" :size="13" /></span>
+        <span class="tx"><strong>{{ t("fuel.title") }}</strong><em v-for="row in fuel" :key="row.agent">{{ row.at ? t("night.refill", { agent: agentName(row.agent), at: when(row.at) }) : t("night.left", { agent: agentName(row.agent), pct: percent(row.left) }) }}</em><em v-if="!fuel.length">{{ t("fuel.none") }}</em></span>
+      </button>
+      <button type="button" class="it" data-h="card" data-cut="8" data-press @click="go('today')">
+        <strong>{{ t("home.todayShort") }}</strong><em v-if="day">{{ day.work ? t("night.worked", { span: span(day.work * 60000) }) : t("night.noWork") }}</em><em v-if="day?.tokens" class="end">{{ t("home.todayLine", { tokens: count(day.tokens), cost: Math.round(day.cost) }) }}</em>
+      </button>
+      <button type="button" class="it" data-h="card" data-cut="8" data-press @click="goRoot('projects')">
+        <strong>{{ t("home.servers") }}</strong><em :class="{ 'bad-t': crashed.length }">{{ crashed.length ? t("home.crashed", { name: crashed[0].name }) : t("home.serversLine", { n: running }) }}</em>
+        <span v-if="dots.length" class="dots end"><i v-for="p in dots" :key="p.key" data-h="dot" :data-tone="p.server === 'crashed' ? 'bad' : p.server === 'running' ? 'run' : 'warn'"></i></span>
+      </button>
+      <button v-if="v.laps.jobs" type="button" class="it" data-h="card" data-cut="8" data-press @click="go('laps')">
+        <strong>{{ t("home.laps") }}</strong><em><template v-if="v.laps.failed"><span class="bad-t">{{ t("home.lapsFailed", { n: v.laps.failed }) }}</span></template><template v-else-if="v.laps.unread">{{ t("home.lapsUnread", { n: v.laps.unread }) }}</template><template v-else>{{ v.laps.running ? t("night.lapsRun", { n: v.laps.running, all: v.laps.jobs }) : t("home.lapsLine", { n: v.laps.jobs }) }}</template></em>
+        <span class="end barr" data-h="bar" :data-max="v.laps.jobs" :data-v="v.laps.running" :data-seg="Math.min(12, v.laps.jobs)" data-tone="lap"></span>
+      </button>
+      <button v-if="v.runs.length" type="button" class="it" data-h="card" data-cut="8" data-press @click="go('checkpoint')">
+        <strong>{{ t("checkpoint.title") }}</strong><em :class="{ 'bad-t': reds.length }">{{ reds.length ? t("night.red", { n: reds.length }) : t("night.green") }}</em>
+        <span class="dots end"><i v-for="run in runs.slice(0, 10)" :key="run.project" data-h="dot" :data-tone="run.run === 'failed' ? 'bad' : run.run === 'passed' ? 'run' : run.run === 'running' ? 'warn' : 'off'"></i></span>
+      </button>
+      <button v-if="canvases.length" type="button" class="it" data-h="card" data-cut="8" data-press @click="go('canvases')">
+        <strong>{{ t("canvas.title") }}</strong><em><span v-if="openCanvases.length" class="claude-t">{{ t("canvas.rowWaiting", { n: openCanvases.length }) }}</span><template v-if="openCanvases.length && pastCanvases.length">, </template><template v-if="pastCanvases.length">{{ t("canvas.rowPast", { n: pastCanvases.length }) }}</template></em>
+      </button>
     </section>
 
     <template v-if="working.length">
-      <div class="lbl"><span>{{ t("home.onRoad") }}</span><b>{{ working.length }}</b></div>
-      <section data-h="card" data-cut="6" style="padding:4px 6px">
+      <h2 class="gh in">{{ t("home.onRoad") }}</h2>
+      <section class="bx in" data-h="card" data-cut="8">
         <div data-h="list">
-          <button v-for="w in working" :key="w.session.handle" type="button" class="r" data-h="row" @click="open(w)">
+          <button v-for="w in working" :key="w.session.handle" type="button" class="r" data-h="row" @click="open(w.project, w.session)">
             <span class="mk"><span data-h="dot" :data-tone="w.session.agent" data-state="work" :data-agent="w.session.agent"></span></span>
             <span class="tx"><span class="nm" :class="{ nofill: w.lead.faint }">{{ w.lead.text }}</span><span class="ln"><span class="pj">{{ w.name }}</span> · <span v-if="w.session.card" class="ci" :aria-label="w.session.card"><Icon name="board" :size="12" /></span>{{ t(`state.${w.session.state}`) }}</span></span>
             <span class="mt2"><span class="mt" :class="w.session.state === 'background' ? 'faint-t' : `${w.session.agent}-t`">{{ w.session.since ? clock(now - w.session.since) : "" }}</span><span v-if="w.lead.place" class="pl">{{ w.lead.place }}</span></span>
@@ -121,23 +207,5 @@ onMounted(async () => {
         </div>
       </section>
     </template>
-
-    <template v-if="fuel.length">
-      <div class="lbl"><span>{{ t("home.fuel") }}</span><b>{{ ago(fuelRead, now) }}</b></div>
-      <section data-h="card" data-cut="6" style="padding:8px 12px">
-        <div v-for="(row, i) in fuel" :key="i" class="fuelrow"><span class="who"><AgentMark :agent="row.agent" :size="13" />{{ row.label }}</span><span data-h="bar" data-max="100" :data-v="Math.round(row.pct)" :data-tone="row.agent"></span><span class="v">{{ percent(row.pct) }}</span></div>
-      </section>
-    </template>
-
-    <section data-h="card" data-cut="6" style="padding:2px 6px">
-      <div data-h="list">
-        <button type="button" class="r" data-h="row" style="min-height:46px" @click="goRoot('projects')"><span class="mk faint-t"><Icon name="server" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ t("home.servers") }}</span><span class="ln">{{ t("home.serversLine", { n: running }) }}<template v-if="crashed.length"> · <span class="bad-t">{{ t("home.crashed", { name: crashed[0].name }) }}</span></template></span></span><span class="chev"><Icon name="chevron" :size="16" /></span></button>
-        <button v-if="canvases.length" type="button" class="r" data-h="row" style="min-height:46px" @click="go('canvases')"><span class="mk faint-t"><Icon name="layout" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ t("canvas.title") }}</span><span class="ln"><span v-if="openCanvases.length" class="claude-t">{{ t("canvas.rowWaiting", { n: openCanvases.length }) }}</span><template v-if="openCanvases.length && pastCanvases.length"> · </template><template v-if="pastCanvases.length">{{ t("canvas.rowPast", { n: pastCanvases.length }) }}</template></span></span><span class="chev"><Icon name="chevron" :size="16" /></span></button>
-        <button v-if="v?.laps.jobs" type="button" class="r" data-h="row" style="min-height:46px" @click="go('laps')"><span class="mk lap-t"><Icon name="laps" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ t("home.laps") }}</span><span class="ln">{{ t("home.lapsLine", { n: v.laps.jobs }) }}<template v-if="v.laps.running"> · <span class="lap-t">{{ t("home.lapsRunning", { n: v.laps.running }) }}</span></template><template v-if="v.laps.unread"> · {{ t("home.lapsUnread", { n: v.laps.unread }) }}</template><template v-if="v.laps.failed"> · <span class="bad-t">{{ t("home.lapsFailed", { n: v.laps.failed }) }}</span></template></span></span><span class="chev"><Icon name="chevron" :size="16" /></span></button>
-        <button type="button" class="r" data-h="row" style="min-height:46px" @click="go('today')"><span class="mk faint-t"><Icon name="clock" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ day ? t("home.today", { span: span(day.work * 60000) }) : t("home.todayShort") }}</span><span v-if="day" class="ln">{{ t("home.todayLine", { tokens: count(day.tokens), cost: Math.round(day.cost) }) }}</span></span><span class="chev"><Icon name="chevron" :size="16" /></span></button>
-        <button v-if="(v?.runs.length ?? 0)" type="button" class="r" data-h="row" style="min-height:46px" @click="go('checkpoint')"><span class="mk faint-t"><Icon name="flag" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ t("checkpoint.title") }}</span><span class="ln">{{ t("home.runsLine", { red: reds.length, n: v?.runs.length ?? 0 }) }}</span></span><span class="chev"><Icon name="chevron" :size="16" /></span></button>
-        <button type="button" class="r" data-h="row" style="min-height:46px" @click="go('fuel')"><span class="mk faint-t"><Icon name="gauge" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ t("fuel.title") }}</span></span><span class="chev"><Icon name="chevron" :size="16" /></span></button>
-      </div>
-    </section>
   </div>
 </template>

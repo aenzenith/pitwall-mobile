@@ -1,68 +1,22 @@
-// What the terminal views share: the xterm that shows a tab, the phone's own size, the write grant
-// (its lease and its end), the keys of the extra rows and the chat's frames made into rows.
+// What the terminal views share: what is read off the xterm that shows a tab (made in `xterm.ts`), the
+// phone's own size, the write grant (its lease and its end), the keys of the extra rows and the
+// chat's frames made into rows.
 
 import { computed, onUnmounted, reactive, ref, watch } from "vue";
-import { Terminal, type ITheme } from "@xterm/xterm";
-import "@xterm/xterm/css/xterm.css";
+import type { Terminal } from "@xterm/xterm";
 import { t } from "./i18n";
 import { agentName as nameOf, clock } from "./format";
 import type { Agent } from "@pw/lib/types";
 import { ask, onEv, rights, sign, tell, toast, view } from "./store";
 import type { TabKind, TabRow } from "./types";
 
-/* ---------- xterm ---------- */
+/* ---------- the terminal's cells ---------- */
 
-// The desktop's dark theme (`THEMES.dark` in the app's `src/lib/terminals.ts`), as plain values.
-export const THEME: ITheme = {
-  background: "#0b0c0f",
-  foreground: "#c9ced6",
-  cursor: "#e6e8eb",
-  cursorAccent: "#0b0c0f",
-  selectionBackground: "rgba(115, 201, 145, 0.28)",
-  black: "#1c1f25",
-  red: "#f28b8b",
-  green: "#73c991",
-  yellow: "#e5c07b",
-  blue: "#7aa2f7",
-  magenta: "#c49ef0",
-  cyan: "#6fc6d9",
-  white: "#c7ccd3",
-  brightBlack: "#5c626c",
-  brightRed: "#ff9e9e",
-  brightGreen: "#8fdcaa",
-  brightYellow: "#f0d08e",
-  brightBlue: "#94b6ff",
-  brightMagenta: "#d6b4ff",
-  brightCyan: "#8ad9e8",
-  brightWhite: "#f2f3f5",
-};
-
-export const FONT = '"Geist Mono Variable", monospace';
 export const FONT_SIZE = 12;
 export const MIN_FONT = 9;
-const LINE = 1.2;
 // What a cell of Geist Mono takes at 12px before a terminal is up to measure.
 const CELL_W = 7.2;
 const CELL_H = 15;
-
-/** A terminal that only shows: nothing typed into it, a carriage return never turned into a line feed. */
-export function makeTerm(el: HTMLElement, cols: number, rows: number, fontSize = FONT_SIZE): Terminal {
-  const term = new Terminal({
-    cols,
-    rows,
-    disableStdin: true,
-    convertEol: false,
-    cursorBlink: false,
-    fontFamily: FONT,
-    fontSize,
-    lineHeight: LINE,
-    scrollback: 5000,
-    theme: THEME,
-    allowProposedApi: false,
-  });
-  term.open(el);
-  return term;
-}
 
 /** One cell of `term`, as drawn now. */
 export function cellOf(term: Terminal): { w: number; h: number } {
@@ -71,9 +25,12 @@ export function cellOf(term: Terminal): { w: number; h: number } {
   return { w: screen.offsetWidth / term.cols, h: screen.offsetHeight / term.rows };
 }
 
+/** Held on its side: a keyboard up on a small phone leaves less height than width too, and is none. */
+export const onSide = (): boolean => window.innerWidth > window.innerHeight && window.innerWidth >= 540;
+
 /** The columns and rows the phone's screen holds at 12px, for a tab it opens or fits. */
 export function phoneGrid(): { cols: number; rows: number } {
-  const land = window.innerWidth > window.innerHeight;
+  const land = onSide();
   const cols = Math.floor((window.innerWidth - (land ? 40 : 44)) / CELL_W);
   const rows = Math.floor((window.innerHeight - (land ? 150 : 380)) / CELL_H);
   return { cols: Math.max(20, Math.min(cols, 300)), rows: Math.max(8, Math.min(rows, 80)) };

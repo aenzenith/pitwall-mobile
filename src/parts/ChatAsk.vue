@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from "vue";
 import Icon from "@pw/components/Icon.vue";
 import AgentMark from "@pw/components/AgentMark.vue";
+import HoldButton from "./HoldButton.vue";
 import { t } from "../lib/i18n";
 import { md } from "../lib/md";
 import { alwaysOffer } from "@pw/lib/chat/cards";
@@ -14,8 +15,8 @@ import type { ChatCard } from "../lib/term";
  * lets the agent go on unasked) is shown locked, as in a terminal's dialog (K3: nothing allowed
  * blind, nothing kept for later).
  */
-const props = defineProps<{ card: ChatCard; tone?: "claude" | "codex" | "antigravity"; can: boolean; full: boolean; layout?: "steps" | "stack" }>();
-const emit = defineEmits<{ answer: [answer: Record<string, unknown>, title: string, detail: string] }>();
+const props = defineProps<{ card: ChatCard; tone?: "claude" | "codex" | "antigravity"; can: boolean; full: boolean; layout?: "steps" | "stack"; /** On the Overview's card: its head and its lesser ways left to the wait's own page. */ brief?: boolean }>();
+const emit = defineEmits<{ answer: [answer: Record<string, unknown>, title: string, detail: string]; more: [] }>();
 
 const request = computed(() => props.card.request ?? {});
 const codex = computed(() => request.value.agent === "codex" || props.tone === "codex");
@@ -136,6 +137,8 @@ const parts = computed<Part[] | null>(() => {
   const out: Part[] = [];
   return flatten(input, "", out) && out.length ? out : null;
 });
+/** All of it, for the question a tap asks. */
+const allOf = computed(() => (parts.value ?? []).map((each) => (each.label && parts.value!.length > 1 ? `${each.label}: ${each.text}` : each.text)).join("\n") || toolName.value);
 const COMMAND_TOOLS = new Set(["Bash", "Shell", "shell", "local_shell", "exec_command"]);
 const blind = computed(() => {
   if (!COMMAND_TOOLS.has(tool.value)) return false;
@@ -202,7 +205,7 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
 
 <template>
   <div class="col ask" style="gap:10px">
-    <div style="display:flex;align-items:center;gap:9px">
+    <div v-if="!brief" style="display:flex;align-items:center;gap:9px">
       <AgentMark v-if="tone" :agent="tone" :size="15" />
       <span class="strong-t" style="font-weight:600;flex:1">
         <template v-if="kind === 'question'">{{ t("term.dialog.asking") }}</template>
@@ -211,7 +214,7 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
         <template v-else-if="kind === 'tool'">{{ t("term.dialog.permission") }} · <span lang="en">{{ toolName }}</span></template>
         <template v-else>{{ t("term.dialog.asking") }}</template>
       </span>
-      <span v-if="kind === 'question' && layout !== 'stack' && questions.length > 1" class="mono faint-t" style="font-size:12px">{{ step + 1 }}/{{ questions.length }}</span>
+      <span v-if="kind === 'question' && layout !== 'stack' && questions.length > 1" class="mono faint-t" style="font-size:calc(var(--fs)*12px)">{{ step + 1 }}/{{ questions.length }}</span>
     </div>
 
     <!-- a question: one at a time (its steps) or all of them in one scroll -->
@@ -219,7 +222,7 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
       <span v-if="layout !== 'stack' && questions.length > 1" data-h="seg" class="seg-wide steps" data-cut="5"><button v-for="(q, at) in questions" :key="at" type="button" :class="{ on: at === step }" :aria-pressed="at === step" @click="step = at"><Icon v-if="answered(at)" name="check" :size="12" />{{ q.header || t("ask.q", { n: at + 1 }) }}</button></span>
       <div v-for="{ q, at } in shownQuestions" :key="at" class="col" style="gap:8px">
         <div v-if="layout === 'stack' && questions.length > 1" class="lbl" style="padding:4px 0 0"><span>{{ q.header || t("ask.q", { n: at + 1 }) }}</span><b v-if="answered(at)" class="run-t">✓</b></div>
-        <p class="p" style="color:var(--ink);font-size:15px;margin:0">{{ q.question }}</p>
+        <p class="p" style="color:var(--ink);font-size:calc(var(--fs)*15px);margin:0">{{ q.question }}</p>
         <p v-if="q.multi" class="hint" style="margin:0">{{ t("wait.multiHint") }}<template v-if="picked(at).length + (otherOn[at] ? 1 : 0)"> · {{ t("wait.pickedN", { n: picked(at).length + (otherOn[at] ? 1 : 0) }) }}</template></p>
         <div data-h="list" style="margin:0 -6px">
           <div v-for="option in q.options" :key="option.label" class="opt" data-h="row" data-press :data-sel="picked(at).includes(option.label) ? 1 : undefined" @click="can && toggle(at, option.label)">
@@ -252,7 +255,7 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
             <span data-h="check" :aria-checked="planMode === mode"></span>
             <span class="optx"><span>{{ t(`ask.plan.mode.${mode}${codex && mode !== "acceptEdits" ? ".codex" : ""}`) }}</span></span>
           </div>
-          <button v-else type="button" class="r barred" data-h="row" disabled style="min-height:44px"><span class="faint-t" style="display:flex"><Icon name="lock" :size="15" /></span><span class="tx"><span class="nm" style="font-weight:500;font-size:13.5px">{{ t(`ask.plan.mode.${mode}${codex ? ".codex" : ""}`) }}</span></span><span class="mt">{{ t("ask.newerShort") }}</span></button>
+          <button v-else type="button" class="r barred" data-h="row" disabled style="min-height:44px"><span class="faint-t" style="display:flex"><Icon name="lock" :size="15" /></span><span class="tx"><span class="nm" style="font-weight:500;font-size:calc(var(--fs)*13.5px)">{{ t(`ask.plan.mode.${mode}${codex ? ".codex" : ""}`) }}</span></span><span class="mt">{{ t("ask.newerShort") }}</span></button>
         </template>
       </div>
       <label v-if="can" data-h="field" class="fld" data-cut="5"><input v-model="note" :placeholder="t(codex ? 'ask.plan.note.codex' : 'ask.plan.note')" autocomplete="off" /></label>
@@ -267,20 +270,20 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
     <template v-else-if="kind === 'tool'">
       <template v-if="parts">
         <div v-for="(part, at) in parts" :key="at" class="col" style="gap:3px">
-          <div class="mono faint-t" style="font-size:11.5px"><span lang="en">{{ part.label }}</span></div>
-          <div class="scr" data-h="card" data-cut="4" style="font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere">{{ part.text }}</div>
+          <div class="mono faint-t" style="font-size:calc(var(--fs)*11.5px)"><span lang="en">{{ part.label }}</span></div>
+          <div class="scr" data-h="card" data-cut="4" style="font-size:calc(var(--fs)*12px);white-space:pre-wrap;overflow-wrap:anywhere">{{ part.text }}</div>
         </div>
       </template>
       <p v-if="request.decision_reason || request.description" class="p s" style="color:var(--ink);margin:0">{{ request.decision_reason || request.description }}</p>
       <p v-if="!mayAllow" class="hint" style="margin:0">{{ t("wait.unreadable") }}</p>
-      <template v-if="can && offer && mayAllow">
+      <template v-if="can && offer && mayAllow && !brief">
         <div v-if="!full" data-h="list" style="margin:0 -6px">
-          <button type="button" class="r barred" data-h="row" disabled style="min-height:44px"><span class="faint-t" style="display:flex"><Icon name="lock" :size="15" /></span><span class="tx"><span class="nm" style="font-weight:500;font-size:13.5px">{{ alwaysLabel }}</span></span><span class="mt">{{ t("ask.newerShort") }}</span></button>
+          <button type="button" class="r barred" data-h="row" disabled style="min-height:44px"><span class="faint-t" style="display:flex"><Icon name="lock" :size="15" /></span><span class="tx"><span class="nm" style="font-weight:500;font-size:calc(var(--fs)*13.5px)">{{ alwaysLabel }}</span></span><span class="mt">{{ t("ask.newerShort") }}</span></button>
         </div>
         <template v-else>
           <div v-if="alwaysRules.length" class="col" style="gap:3px">
-            <div class="mono faint-t" style="font-size:11.5px">{{ t("ask.rule") }}</div>
-            <div class="scr" data-h="card" data-cut="4" style="font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere">{{ alwaysRules.join("\n") }}</div>
+            <div class="mono faint-t" style="font-size:calc(var(--fs)*11.5px)">{{ t("ask.rule") }}</div>
+            <div class="scr" data-h="card" data-cut="4" style="font-size:calc(var(--fs)*12px);white-space:pre-wrap;overflow-wrap:anywhere">{{ alwaysRules.join("\n") }}</div>
           </div>
           <div v-if="offer.places.length > 1" data-h="list" style="margin:0 -6px">
             <div v-for="each in offer.places" :key="each" class="opt" data-h="row" data-press :data-sel="placeNow === each ? 1 : undefined" style="min-height:40px" @click="place = each">
@@ -289,10 +292,15 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
           </div>
         </template>
       </template>
-      <label v-if="can && !codex" data-h="field" class="fld" data-cut="5"><input v-model="note" :placeholder="t('ask.tell')" autocomplete="off" /></label>
-      <div v-if="can" class="col">
-        <button v-if="mayAllow" type="button" class="big wide" data-h="btn" data-primary :data-tone="tone" data-cut="6" :disabled="!!note.trim()" @click="send({ kind: 'allow' }, t('term.chat.bio.allow'), toolName)"><Icon name="shield" :size="16" />{{ t("wait.allowOnce") }}</button>
-        <button v-if="mayAllow && offer && full" type="button" class="big wide" data-h="btn" data-cut="6" :disabled="!!note.trim()" @click="sendAlways">{{ alwaysLabel }}</button>
+      <label v-if="can && !codex && !brief" data-h="field" class="fld" data-cut="5"><input v-model="note" :placeholder="t('ask.tell')" autocomplete="off" /></label>
+      <div v-if="can && brief" class="acts hand">
+        <button type="button" data-h="btn" data-cut="6" @click="send({ kind: 'deny', message: '', interrupt: false }, t('term.chat.bio.deny'), toolName)">{{ t("wait.deny") }}</button>
+        <HoldButton v-if="mayAllow" class="most" :tone="tone" :held="t('night.holdAllow')" :tapped="t('wait.allowOnce')" :title="t('night.allowAsk')" :body="allOf" @fire="send({ kind: 'allow' }, t('term.chat.bio.allow'), toolName)"><Icon name="shield" :size="17" /></HoldButton>
+        <button type="button" class="ib" data-h="btn" data-cut="6" :aria-label="t('night.more')" @click="emit('more')"><Icon name="more" :size="18" /></button>
+      </div>
+      <div v-else-if="can" class="col">
+        <HoldButton v-if="mayAllow" class="big wide" :tone="tone" :disabled="!!note.trim()" :held="t('night.holdAllowOnce')" :tapped="t('wait.allowOnce')" :title="t('night.allowAsk')" :body="allOf" @fire="send({ kind: 'allow' }, t('term.chat.bio.allow'), toolName)"><Icon name="shield" :size="16" /></HoldButton>
+        <HoldButton v-if="mayAllow && offer && full" class="big wide extra" plain :disabled="!!note.trim()" :held="alwaysLabel" :tapped="alwaysLabel" :title="t('night.allowAsk')" :body="alwaysRules.join('\n') || allOf" @fire="sendAlways" />
         <div class="row2">
           <button type="button" class="big" data-h="btn" data-cut="6" @click="send({ kind: 'deny', message: codex ? '' : note.trim(), interrupt: false }, t('term.chat.bio.deny'), toolName)">{{ t("wait.deny") }}</button>
           <button type="button" class="big" data-h="btn" data-cut="6" @click="send({ kind: 'deny', message: '', interrupt: true }, t('ask.bio.stop'), toolName)">{{ t("term.chat.stop") }}</button>
@@ -302,7 +310,7 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
 
     <!-- an MCP server's form -->
     <template v-else-if="kind === 'form'">
-      <p class="p" style="color:var(--ink);font-size:15px;margin:0">{{ request.message }}</p>
+      <p class="p" style="color:var(--ink);font-size:calc(var(--fs)*15px);margin:0">{{ request.message }}</p>
       <p v-if="!full" class="hint" style="margin:0">{{ t("ask.newer") }}</p>
       <template v-if="isUrl">
         <div class="scr" data-h="card" data-cut="4" style="user-select:text;overflow-wrap:anywhere">{{ request.url }}</div>
@@ -315,7 +323,7 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
             <span data-h="check" :aria-checked="texts[each.name] === option"></span><span class="optx"><span>{{ option }}</span></span>
           </div>
         </div>
-        <label v-else-if="each.kind === 'boolean'" class="r" data-h="row" style="min-height:48px;margin:0 -6px"><span class="tx"><span class="nm" style="font-size:14px">{{ each.label }}</span></span><input v-model="flags[each.name]" type="checkbox" role="switch" data-h="switch" :disabled="!can" /></label>
+        <label v-else-if="each.kind === 'boolean'" class="r" data-h="row" style="min-height:48px;margin:0 -6px"><span class="tx"><span class="nm" style="font-size:calc(var(--fs)*14px)">{{ each.label }}</span></span><input v-model="flags[each.name]" type="checkbox" role="switch" data-h="switch" :disabled="!can" /></label>
         <label v-else data-h="field" class="fld" data-cut="5"><input v-model="texts[each.name]" :inputmode="each.kind === 'text' ? 'text' : 'decimal'" autocomplete="off" :disabled="!can" /></label>
         <p v-if="each.description" class="hint" style="margin:-4px 0 0">{{ each.description }}</p>
       </template>
@@ -331,5 +339,5 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
 
 <style scoped>
 .steps button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plan { max-height: 38vh; overflow-y: auto; font: 13.5px/1.55 "Geist Variable", sans-serif; color: var(--ink); white-space: normal; }
+.plan { max-height: 38vh; overflow-y: auto; font: calc(var(--fs) * 13.5px)/1.55 "Geist Variable", sans-serif; color: var(--ink); white-space: normal; }
 </style>

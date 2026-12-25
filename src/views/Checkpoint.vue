@@ -39,7 +39,7 @@ const tone = (run: RunRow): string => (run.run === "running" ? "warn" : run.run 
       <div class="lbl"><span>{{ t("checkpoint.open") }}</span></div>
       <section data-h="card" data-cut="6" style="padding:2px 6px">
         <div data-h="list">
-          <div v-for="run in open" :key="run.project" class="r" data-h="row" style="min-height:48px"><span class="mk"><span data-h="dot" :data-tone="tone(run)" :data-pulse="run.run === 'running' ? '' : undefined"></span></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ run.projectName }}</span><span class="ln" :class="{ 'warn-t': run.run === 'running' }">{{ t(`checkpoint.run.${run.run}`) }} · {{ t(`checkpoint.pull.${run.pull}`) }}</span></span></div>
+          <div v-for="run in open" :key="run.project" class="r" data-h="row" style="min-height:48px"><span class="mk"><span data-h="dot" :data-tone="tone(run)" :data-pulse="run.run === 'running' ? '' : undefined"></span></span><span class="tx"><span class="nm" style="font-size:calc(var(--fs)*13.5px)">{{ run.projectName }}</span><span class="ln" :class="{ 'warn-t': run.run === 'running' }">{{ t(`checkpoint.run.${run.run}`) }} · {{ t(`checkpoint.pull.${run.pull}`) }}</span></span></div>
         </div>
       </section>
     </template>

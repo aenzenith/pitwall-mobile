@@ -452,12 +452,12 @@ const troubled = computed(() => ["ended", "typed", "away", "unheard"].includes(r
 .cvscroll > * { flex: none; }
 .cvq { display: flex; flex-direction: column; gap: 9px; }
 .cvq .p { color: var(--muted); }
-.cvhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; overflow-wrap: anywhere; }
+.cvhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: calc(var(--fs) * 15px); overflow-wrap: anywhere; }
 .cvhead .hint { flex: none; }
-.cvnote { align-self: flex-start; display: flex; align-items: center; gap: 6px; padding: 6px 0; font-size: 13px; color: var(--muted); }
+.cvnote { align-self: flex-start; display: flex; align-items: center; gap: 6px; padding: 6px 0; font-size: calc(var(--fs) * 13px); color: var(--muted); }
 .cvsend { flex: none; }
 .cvsend .big { min-width: 0; padding: 0 10px !important; }
-.cvsaid { display: flex; gap: 10px; padding: 11px 10px; font-size: 14px; line-height: 1.4; }
+.cvsaid { display: flex; gap: 10px; padding: 11px 10px; font-size: calc(var(--fs) * 14px); line-height: 1.4; }
 .cvsaid + .cvsaid { border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08)); }
 .cvsaid .no { flex: none; width: 16px; }
 .cvsaid .tx { min-width: 0; display: flex; flex-direction: column; gap: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }

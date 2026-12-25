@@ -43,14 +43,14 @@ const tone = (tab: TabRow) => (hot(tab) ? `${agentOf(tab.kind) ?? "claude"}-t` :
 
 <template>
   <div class="top">
-    <div class="grow"><div class="ttl">{{ t("nav.terminal") }}</div><div class="sub">{{ terminalRight === "off" ? t("term.off.sub") : t("term.sub", { n: tabs.length }) }}</div></div>
+    <div class="grow"><h1 class="ttl">{{ t("nav.terminal") }}</h1><div class="sub">{{ terminalRight === "off" ? t("term.off.sub") : t("term.group.n", { n: tabs.length }) }}</div></div>
     <button v-if="terminalRight !== 'off'" type="button" data-h="btn" data-cut="5" style="height:40px;padding:0 12px" :aria-label="t('term.hist.aria')" @click="openHistory(null)"><Icon name="clock" :size="16" />{{ t("term.hist.btn") }}</button>
     <button v-if="canWrite" type="button" data-h="btn" data-primary data-cut="5" style="height:40px;padding:0 14px" :aria-label="t('term.new.aria')" @click="newTab = true"><Icon name="plus" :size="16" />{{ t("term.new.btn") }}</button>
   </div>
 
   <div v-if="terminalRight === 'off'" class="center">
     <span class="faint-t"><Icon name="terminal" :size="44" /></span>
-    <div class="ttl" style="font-size:20px">{{ t("term.off.title") }}</div>
+    <div class="ttl" style="font-size:calc(var(--fs)*20px)">{{ t("term.off.title") }}</div>
     <p class="p">{{ t("term.off.p") }}</p>
     <p class="hint">{{ t("term.off.hint") }}</p>
   </div>
@@ -59,7 +59,7 @@ const tone = (tab: TabRow) => (hot(tab) ? `${agentOf(tab.kind) ?? "claude"}-t` :
 
   <div v-else-if="!tabs.length" class="center">
     <span class="faint-t"><Icon name="terminal" :size="44" /></span>
-    <div class="ttl" style="font-size:20px">{{ t("term.empty.title") }}</div>
+    <div class="ttl" style="font-size:calc(var(--fs)*20px)">{{ t("term.empty.title") }}</div>
     <p class="p">{{ t(canWrite ? "term.empty.p.write" : "term.empty.p") }}</p>
   </div>
 

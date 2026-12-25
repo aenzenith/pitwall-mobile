@@ -316,6 +316,16 @@ export function useVoice(target: { project: () => string | null | undefined; put
     else of.byItself = true;
   }
 
+  /** A hold's end, however short it was (the dock's Delta): what was said goes. A take that had to ask
+   * for the microphone first ends on quiet instead, since the finger was lifted for the question. */
+  function letGo(cut = false): void {
+    pressedAt = 0;
+    // The system took the finger: only its question about the microphone is no reason to stop.
+    if (cut && !take?.prompted) return cancel();
+    if (take?.prompted) take.byItself = true;
+    else void finish();
+  }
+
   /** The keyboard's Enter or Space: a tap. */
   function tap(): void {
     press();
@@ -353,6 +363,7 @@ export function useVoice(target: { project: () => string | null | undefined; put
     denied,
     press,
     release,
+    letGo,
     tap,
     finish,
     cancel,

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from "vue";
+import { KIT } from "@pw/lib/hud/kit";
+import DeltaTalk from "./parts/DeltaTalk.vue";
 import Nav from "./parts/Nav.vue";
 import Toasts from "./parts/Toasts.vue";
 import Home from "./views/Home.vue";
@@ -21,20 +23,44 @@ import Canvases from "./views/Canvases.vue";
 import Onboard from "./views/Onboard.vue";
 import States from "./views/States.vue";
 import TerminalList from "./views/TerminalList.vue";
-import TabView from "./views/TabView.vue";
 import UpdateSheet from "./parts/UpdateSheet.vue";
 import { boot, current, goRoot, link, onboarding, ready, root } from "./lib/store";
+import { followDelta } from "./lib/delta";
+import { followRoad } from "./lib/night";
 import { followWords } from "./lib/push";
+import { behind, look } from "./lib/road";
 import { followUpdates, sheetUp } from "./lib/update";
+
+// A tab's page carries the terminal, half of the app's code: it is read right after the first screen,
+// and is there before anyone gets to a tab.
+const tabPage = () => import("./views/TabView.vue");
+const TabView = defineAsyncComponent({ loader: tabPage, delay: 0 });
+onMounted(() => window.setTimeout(() => void tabPage(), 1200));
 
 onMounted(boot);
 followWords();
 followUpdates();
+followDelta();
+followRoad();
 
 const paired = computed(() => link.value.paired && !onboarding.value);
 const up = computed(() => link.value.status === "up");
-// The bottom bar stands under the five roots and the two pages that belong to them.
-const nav = computed(() => !current.value || current.value.name === "project" || current.value.name === "laps");
+// The dock stands under the five roots and the pages that belong to them; a page that is written in or
+// read whole has the screen to itself, and so does the keyboard.
+const HOMES: readonly string[] = ["laps", "fuel", "today", "checkpoint", "canvases"];
+const nav = computed(() => !keyboard.value && (!current.value || current.value.name === "project" || HOMES.includes(current.value.name)));
+
+// The keyboard takes the page's height (`interactive-widget=resizes-content`): shorter by that much
+// at the same width with a box in hand, it is up. Without one the window itself was made smaller (two
+// apps side by side), and the dock stays.
+const keyboard = ref(false);
+let tallest = { width: window.innerWidth, height: window.innerHeight };
+window.addEventListener("resize", () => {
+  if (window.innerWidth !== tallest.width) tallest = { width: window.innerWidth, height: window.innerHeight };
+  tallest.height = Math.max(tallest.height, window.innerHeight);
+  const box = document.activeElement?.matches("input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable=true]") ?? false;
+  keyboard.value = box && tallest.height - window.innerHeight > 140;
+});
 
 const page = computed(() => {
   const route = current.value;
@@ -61,17 +87,36 @@ const page = computed(() => {
     default: return { component: Home, props: {}, key: "home" };
   }
 });
-const navOn = computed(() => (current.value?.name === "project" ? "projects" : current.value?.name === "laps" ? "home" : root.value));
+const navOn = computed(() => (current.value?.name === "project" ? "projects" : HOMES.includes(current.value?.name ?? "") ? "home" : root.value));
+
+// The road is what the Overview and a project's page look at, and only the ground under the others.
+// A page comes in lit by the kit; a terminal's doesn't, its screen stands at once.
+const host = ref<HTMLElement | null>(null);
+const shows = computed(() => (!ready.value ? "" : !paired.value ? "onboard" : up.value ? page.value.key : `state:${link.value.status}`));
+watch(
+  shows,
+  (key) => {
+    if (key.startsWith("state:") || key === "onboard") look({ horizon: 0.3, near: 1.2, width: 2.2, light: 0.4, side: 0 });
+    else if (key !== "home" && !key.startsWith("project:")) behind();
+    if (key.startsWith("tab:")) return;
+    void nextTick(() => {
+      const el = host.value?.querySelector(".page");
+      if (el) KIT.enter(el, 0);
+    });
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
-  <div class="ph" data-hroot="window" data-h="pane" data-edge="" data-cut="0">
+  <div ref="host" class="ph" :class="{ kb: keyboard }" data-hroot="page" data-hclip>
     <template v-if="!ready"></template>
     <!-- The Mac's own, authenticated word that it removed this phone is told before the first-run flow starts again. -->
-    <Onboard v-else-if="!paired && link.status !== 'revoked'" />
-    <States v-else-if="!up" :status="link.status" />
+    <main v-else-if="!paired && link.status !== 'revoked'" class="page"><Onboard /></main>
+    <main v-else-if="!up" class="page"><States :status="link.status" /></main>
     <template v-else>
-      <component :is="page.component" :key="page.key" v-bind="page.props" />
+      <main :key="page.key" class="page" :class="`v-${page.key.split(':')[0]}`"><component :is="page.component" v-bind="page.props" /></main>
+      <DeltaTalk />
       <Nav v-if="nav" :on="navOn" @go="goRoot" />
     </template>
   </div>

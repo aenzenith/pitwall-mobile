@@ -109,7 +109,7 @@ async function toCard(): Promise<void> {
   </Back>
   <div class="body" style="gap:8px">
     <span v-if="jobs.length" data-h="seg" class="seg-wide" data-cut="5"><button type="button" :class="{ on: job === null }" :aria-pressed="job === null" @click="job = null">{{ t("output.server") }}</button><button v-for="c in jobs" :key="c.id" type="button" :class="{ on: job === c.id }" :aria-pressed="job === c.id" @click="job = c.id">{{ c.name }}</button></span>
-    <div ref="box" class="scr live" data-h="screen" style="flex:1;font-size:11.5px;line-height:1.6"><div v-for="(l, i) in shown" :key="i" :class="kind(l)">{{ l || "\u200b" }}</div><div v-if="!shown.length" class="d">{{ t("output.empty") }}</div></div>
+    <div ref="box" class="scr live" data-h="screen" style="flex:1;font-size:calc(var(--fs)*11.5px);line-height:1.6"><div v-for="(l, i) in shown" :key="i" :class="kind(l)">{{ l || "\u200b" }}</div><div v-if="!shown.length" class="d">{{ t("output.empty") }}</div></div>
     <div class="row2" style="margin-bottom:12px"><button type="button" class="big" data-h="btn" data-cut="6" :class="{ on: onlyErrors }" :aria-pressed="onlyErrors" @click="onlyErrors = !onlyErrors"><Icon name="filter" :size="15" />{{ t("output.onlyErrors") }}</button><button type="button" class="big" data-h="btn" data-primary data-tone="claude" data-cut="6" :disabled="!canManage" @click="toCard"><Icon name="plus" :size="15" />{{ t("output.toCard") }}</button></div>
   </div>
 </template>

@@ -7,8 +7,8 @@ const props = defineProps<{ title: string; sub?: string; to?: () => void }>();
 </script>
 <template>
   <div class="top back">
-    <button type="button" data-h="btn" data-quiet data-cut="4" style="width:40px;height:40px" :aria-label="t('common.back')" @click="props.to ? props.to() : back()"><Icon name="back" :size="20" /></button>
-    <div class="grow"><div class="ttl" style="font-size:19px">{{ title }}</div><div v-if="sub" class="sub">{{ sub }}</div></div>
+    <button type="button" data-h="btn" data-quiet data-cut="4" style="width:46px;height:46px" :aria-label="t('common.back')" @click="props.to ? props.to() : back()"><Icon name="back" :size="20" /></button>
+    <div class="grow"><h1 class="ttl" style="font-size:calc(var(--fs)*19px)">{{ title }}</h1><div v-if="sub" class="sub">{{ sub }}</div></div>
     <slot />
   </div>
 </template>

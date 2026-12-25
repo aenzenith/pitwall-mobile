@@ -15,7 +15,7 @@ const FLICK_WAY = 24;
 /** A press that moved less is a tap. */
 const TAP = 6;
 
-const calm = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("calm");
 
 export function useSheetDrag(box: Ref<HTMLElement | null>, close: () => void) {
   /** The height the user gave the sheet, px: its content's own while null. */

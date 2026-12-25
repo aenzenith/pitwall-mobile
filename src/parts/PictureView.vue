@@ -144,6 +144,6 @@ function step(by: number): void {
 .stage img { display: block; max-width: 100vw; max-height: 100vh; will-change: transform; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); user-select: none; }
 .stage img.moving { transition: none; }
 .out { position: absolute; top: calc(max(env(safe-area-inset-top, 0px), 8px) + 8px); right: 12px; width: 44px; height: 44px; padding: 0; justify-content: center; background: rgba(4, 5, 7, 0.72) !important; color: var(--strong); }
-.no { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(20px + var(--safe-b)); padding: 4px 10px; background: rgba(4, 5, 7, 0.72); font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; pointer-events: none; }
+.no { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(20px + var(--safe-b)); padding: 4px 10px; background: rgba(4, 5, 7, 0.72); font-size: calc(var(--fs) * 13px); color: var(--soft); font-variant-numeric: tabular-nums; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .stage img { transition: none; } }
 </style>

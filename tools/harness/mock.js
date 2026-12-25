@@ -141,6 +141,7 @@
       if (cmd === 'plugin:event|unlisten') return;
       if (cmd.startsWith('plugin:app|')) { (window.__BACK__ = window.__BACK__ || []).push(cmd); return; }
       if (cmd === 'link_state') return linkState();
+      if (cmd === 'bars') { window.__BARS__ = args.light; return; }
       if (cmd === 'link_connect') {
         // A locked app: the system's sheet (`unlockErr` its refusal), then the connection.
         if (scn.status === 'locked') {

@@ -13,11 +13,12 @@ const props = defineProps<{ voice: Voice; small?: boolean; disabled?: boolean }>
 <template>
   <button
     type="button"
+    class="mic"
     :class="{ big: !props.small }"
     data-h="btn"
     :data-cut="props.small ? 5 : 6"
     :data-tone="props.voice.phase.value === 'listening' ? 'bad' : undefined"
-    :style="props.small ? 'flex:none;width:44px;height:44px;padding:0;justify-content:center' : 'flex:none;width:52px;padding:0!important'"
+    :style="props.small ? 'flex:none;width:48px;padding:0;justify-content:center' : 'flex:none;width:52px;padding:0!important'"
     :aria-label="t(props.voice.phase.value === 'listening' ? 'voice.stop' : 'voice.title')"
     :aria-pressed="props.voice.phase.value === 'listening'"
     :disabled="props.disabled || props.voice.phase.value === 'writing'"

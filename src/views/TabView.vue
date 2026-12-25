@@ -5,11 +5,14 @@ import Icon from "@pw/components/Icon.vue";
 import AgentMark from "@pw/components/AgentMark.vue";
 import Back from "../parts/Back.vue";
 import Sheet from "../parts/Sheet.vue";
+import TabStrip from "../parts/TabStrip.vue";
 import Pictures from "../parts/Pictures.vue";
 import ChatView from "./ChatView.vue";
 import { t } from "../lib/i18n";
 import { ask, back, canWrite, current, go, leaver, onEv, sign, tell, toast, view } from "../lib/store";
-import { agentName, agentOf, asks, atWork, bufferText, cellOf, FONT_SIZE, isChat, KEYS, keyData, kindName, makeTerm, MIN_FONT, useGrant, withCtrl } from "../lib/term";
+import { agentName, agentOf, asks, atWork, bufferText, cellOf, FONT_SIZE, isChat, KEYS, keyData, kindName, MIN_FONT, onSide, useGrant, withCtrl } from "../lib/term";
+import { makeTerm } from "../lib/xterm";
+import { useDraft } from "../lib/draft";
 import { PICTURES_MAX, usePictures } from "../lib/pictures";
 import type { TabRow } from "../lib/types";
 
@@ -50,7 +53,7 @@ const ended = ref(false);
 const failed = ref(false);
 const wide = ref(false);
 const fitted = ref(false);
-const land = ref(window.innerWidth > window.innerHeight);
+const land = ref(onSide());
 
 let last = -1;
 let ready = false;
@@ -157,7 +160,7 @@ const offs = [
 ];
 
 function onResize(): void {
-  land.value = window.innerWidth > window.innerHeight;
+  land.value = onSide();
   measure();
   if (fitted.value) fitSoon();
 }
@@ -179,7 +182,7 @@ onBeforeUnmount(() => {
 
 const grant = useGrant(() => ({ id, name: tab.value?.name ?? "", projectName: tab.value?.projectName ?? "" }));
 const mode = ref<"line" | "key">("line");
-const line = ref("");
+const line = useDraft(`line:${tab.value?.project ?? ""}:${id}`);
 const ctrl = ref(false);
 const alt = ref(false);
 const inputEl = ref<HTMLInputElement | null>(null);
@@ -420,6 +423,7 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
     <Back :title="tab.name" :sub="sub">
       <button type="button" data-h="btn" data-quiet data-cut="4" style="width:40px;height:40px" :aria-label="t('term.menu.aria')" @click="openMenu"><Icon name="more" :size="20" /></button>
     </Back>
+    <TabStrip :tab="tab" />
     <ChatView :tab="tab" />
   </template>
 
@@ -427,8 +431,8 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
     <!-- header: portrait is Back; landscape is one line -->
     <div v-if="land" style="display:flex;align-items:center;gap:10px;padding:0 12px 6px 6px;height:42px;flex:none">
       <button type="button" data-h="btn" data-quiet data-cut="4" style="width:36px;height:36px" :aria-label="t('common.back')" @click="back()"><Icon name="back" :size="18" /></button>
-      <span class="strong-t" style="font-weight:600;font-size:15px;white-space:nowrap">{{ tab.name }}</span>
-      <span class="hint" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">{{ tab.projectName }} · {{ agentName(tab.kind) }}<template v-if="mac.cols"> · {{ t("term.size.mac", { c: mac.cols, r: mac.rows }) }}</template></span>
+      <span class="strong-t" style="font-weight:600;font-size:calc(var(--fs)*15px);white-space:nowrap">{{ tab.name }}</span>
+      <span class="hint" style="font-size:calc(var(--fs)*12.5px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">{{ tab.projectName }} · {{ agentName(tab.kind) }}<template v-if="mac.cols"> · {{ t("term.size.mac", { c: mac.cols, r: mac.rows }) }}</template></span>
       <span class="sp"></span>
       <div v-if="writing" class="lease" data-h="card" data-tone="run" data-cut="5" style="height:34px"><span data-h="dot" data-tone="run" data-pulse></span><span style="color:var(--ink)">{{ t("term.lease") }}</span><span class="mono">{{ grant.left.value }}</span><button type="button" data-h="btn" data-quiet data-cut="4" style="height:26px" @click="grant.end()">{{ t("term.end") }}</button></div>
       <button v-else-if="canWrite && !ended && !dialog" type="button" data-h="btn" data-primary :data-tone="tone" data-cut="5" style="height:34px;padding:0 12px" :disabled="grant.busy.value" @click="openWrite"><Icon name="shield" :size="15" />{{ t("term.open") }}</button>
@@ -437,6 +441,7 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
     <Back v-else :title="tab.name" :sub="sub">
       <button type="button" data-h="btn" data-quiet data-cut="4" style="width:40px;height:40px" :aria-label="t('term.menu.aria')" @click="openMenu"><Icon name="more" :size="20" /></button>
     </Back>
+    <TabStrip v-if="!land" :tab="tab" />
 
     <div class="body" :style="land ? 'padding:0 12px 10px;gap:6px' : 'padding:0 10px 6px;gap:6px'">
       <div v-if="writing && !land" class="lease" data-h="card" data-tone="run" data-cut="5"><span data-h="dot" data-tone="run" data-pulse></span><span style="flex:1;color:var(--ink)">{{ t("term.lease") }}</span><span class="mono">{{ grant.left.value }}</span><button type="button" data-h="btn" data-quiet data-cut="4" style="height:30px" @click="grant.end()">{{ t("term.end") }}</button></div>
@@ -459,7 +464,7 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
         <div style="display:flex;align-items:center;gap:9px">
           <AgentMark v-if="tone" :agent="tone" :size="15" />
           <span class="strong-t" style="font-weight:600;flex:1">{{ tab.state === "permission" ? t("term.dialog.permission") : t("term.dialog.asking") }}<template v-if="tab.state === 'permission' && tab.tool"> · <span lang="en">{{ tab.tool }}</span></template></span>
-          <span v-if="grant.on.value" class="lease mono" style="height:auto;padding:0;font-size:12px;color:var(--faint)">{{ t("term.lease.short", { left: grant.left.value }) }}</span>
+          <span v-if="grant.on.value" class="lease mono" style="height:auto;padding:0;font-size:calc(var(--fs)*12px);color:var(--faint)">{{ t("term.lease.short", { left: grant.left.value }) }}</span>
         </div>
         <p class="p s" style="color:var(--ink)">{{ t(waitHandle ? "term.dialog.p" : "wait.onMac") }}</p>
         <button v-if="waitHandle" type="button" class="big wide" data-h="btn" data-primary :data-tone="tone" data-cut="6" @click="go('wait', { handle: waitHandle })">{{ t("term.dialog.open") }}</button>
@@ -471,7 +476,7 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
         <div v-if="!land || mode === 'line'" style="display:flex;gap:6px;flex:none">
           <label data-h="field" class="fld" data-cut="5" style="flex:1;height:42px!important">
             <span class="mono" :style="`color:${tab.kind === 'shell' ? 'var(--run-text)' : 'var(--faint)'}`">{{ prompt }}</span>
-            <input ref="inputEl" v-model="line" class="mono" style="font-size:13px!important" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" :placeholder="mode === 'key' ? t('term.keys.ph') : ''" @keydown="onKeydown" @beforeinput="onBefore" @input="onInput" @compositionend="onCompositionEnd" />
+            <input ref="inputEl" v-model="line" class="mono" style="font-size:calc(var(--fs)*13px)!important" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" :placeholder="mode === 'key' ? t('term.keys.ph') : ''" @keydown="onKeydown" @beforeinput="onBefore" @input="onInput" @compositionend="onCompositionEnd" />
           </label>
           <button type="button" data-h="btn" data-primary data-cut="5" style="width:46px;height:42px;padding:0;justify-content:center" :aria-label="t('common.send')" @click="mode === 'line' ? sendLine() : send(KEYS.enter)">↵</button>
         </div>
@@ -504,7 +509,7 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
       <!-- watching -->
       <div v-else-if="!land" style="display:flex;gap:8px;align-items:center;flex:none">
         <button v-if="canWrite" type="button" class="big" data-h="btn" data-primary :data-tone="tone" data-cut="6" style="flex:1" :disabled="grant.busy.value" @click="openWrite"><Icon name="shield" :size="16" />{{ t("term.open") }}</button>
-        <span v-else style="display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;padding:0 6px;flex:1"><Icon name="eye" :size="16" />{{ t("term.watching") }}</span>
+        <span v-else style="display:flex;align-items:center;gap:7px;color:var(--muted);font-size:calc(var(--fs)*13px);padding:0 6px;flex:1"><Icon name="eye" :size="16" />{{ t("term.watching") }}</span>
       </div>
     </div>
   </template>
@@ -519,11 +524,11 @@ const prompt = computed(() => (tab.value?.kind === "shell" ? "$" : ">"));
     <template v-if="menu === 'menu'">
       <p class="h2">{{ tab.name }}</p>
       <div data-h="list" style="margin:0 -4px">
-        <button type="button" class="r" data-h="row" style="min-height:50px" @click="toRename"><span class="mk faint-t"><Icon name="pencil" :size="16" /></span><span class="tx"><span class="nm" style="font-size:14px;font-weight:500">{{ t("term.menu.rename") }}</span></span></button>
-        <button v-if="canWrite" type="button" class="r" data-h="row" style="min-height:50px" @click="pin"><span class="mk faint-t"><Icon name="pin" :size="16" /></span><span class="tx"><span class="nm" style="font-size:14px;font-weight:500">{{ tab.pinned ? t("term.menu.unpin") : t("term.menu.pin") }}</span></span></button>
-        <label v-if="canWrite && !chat" class="r" data-h="row" style="min-height:58px"><span class="tx"><span class="nm" style="font-size:14px;font-weight:500">{{ t("term.menu.fit") }}</span><span class="ln" style="white-space:normal">{{ t("term.menu.fit.p") }}</span></span><input type="checkbox" role="switch" data-h="switch" :checked="fitted" @change="setFit(($event.target as HTMLInputElement).checked)" /></label>
-        <button v-if="!chat" type="button" class="r" data-h="row" style="min-height:50px" @click="copyScreen"><span class="mk faint-t"><Icon name="copy" :size="16" /></span><span class="tx"><span class="nm" style="font-size:14px;font-weight:500">{{ t("term.menu.copy") }}</span><span class="ln">{{ t("term.menu.copy.p") }}</span></span></button>
-        <button v-if="handle" type="button" class="r" data-h="row" style="min-height:50px" @click="readLast"><span class="mk faint-t"><Icon name="window" :size="16" /></span><span class="tx"><span class="nm" style="font-size:14px;font-weight:500">{{ t("term.menu.last") }}</span><span class="ln">{{ t("term.menu.last.p") }}</span></span></button>
+        <button type="button" class="r" data-h="row" style="min-height:50px" @click="toRename"><span class="mk faint-t"><Icon name="pencil" :size="16" /></span><span class="tx"><span class="nm" style="font-size:calc(var(--fs)*14px);font-weight:500">{{ t("term.menu.rename") }}</span></span></button>
+        <button v-if="canWrite" type="button" class="r" data-h="row" style="min-height:50px" @click="pin"><span class="mk faint-t"><Icon name="pin" :size="16" /></span><span class="tx"><span class="nm" style="font-size:calc(var(--fs)*14px);font-weight:500">{{ tab.pinned ? t("term.menu.unpin") : t("term.menu.pin") }}</span></span></button>
+        <label v-if="canWrite && !chat" class="r" data-h="row" style="min-height:58px"><span class="tx"><span class="nm" style="font-size:calc(var(--fs)*14px);font-weight:500">{{ t("term.menu.fit") }}</span><span class="ln" style="white-space:normal">{{ t("term.menu.fit.p") }}</span></span><input type="checkbox" role="switch" data-h="switch" :checked="fitted" @change="setFit(($event.target as HTMLInputElement).checked)" /></label>
+        <button v-if="!chat" type="button" class="r" data-h="row" style="min-height:50px" @click="copyScreen"><span class="mk faint-t"><Icon name="copy" :size="16" /></span><span class="tx"><span class="nm" style="font-size:calc(var(--fs)*14px);font-weight:500">{{ t("term.menu.copy") }}</span><span class="ln">{{ t("term.menu.copy.p") }}</span></span></button>
+        <button v-if="handle" type="button" class="r" data-h="row" style="min-height:50px" @click="readLast"><span class="mk faint-t"><Icon name="window" :size="16" /></span><span class="tx"><span class="nm" style="font-size:calc(var(--fs)*14px);font-weight:500">{{ t("term.menu.last") }}</span><span class="ln">{{ t("term.menu.last.p") }}</span></span></button>
       </div>
       <button v-if="canWrite" type="button" class="big wide" data-h="btn" data-tone="bad" data-cut="6" :disabled="tab.pinned" @click="askClose"><Icon name="close" :size="15" />{{ t("term.menu.close") }}</button>
       <p v-if="canWrite" class="hint" style="margin:-2px 2px 0">{{ t("term.menu.close.p") }}</p>

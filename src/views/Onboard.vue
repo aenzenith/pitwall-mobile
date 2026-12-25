@@ -132,7 +132,7 @@ function finish(): void {
   <template v-if="step === 'welcome'">
     <div class="center" style="gap:14px;padding-top:30px">
       <span style="color:var(--strong)"><PitwallGlyph :size="58" /></span>
-      <div class="ttl" style="font-size:25px;white-space:normal">{{ t("onboard.title") }}</div>
+      <h1 class="ttl" style="font-size:calc(var(--fs)*25px);white-space:normal">{{ t("onboard.title") }}</h1>
       <p class="p">{{ t("onboard.lead") }}</p>
     </div>
     <div class="body" style="flex:none;gap:12px">
@@ -172,17 +172,17 @@ function finish(): void {
   </template>
 
   <template v-else-if="step === 'verify'">
-    <div class="top back"><div class="grow"><div class="ttl" style="font-size:19px">{{ t("onboard.verifyTitle") }}</div><div class="sub">{{ mac }}</div></div></div>
+    <div class="top back"><div class="grow"><h1 class="ttl" style="font-size:calc(var(--fs)*19px)">{{ t("onboard.verifyTitle") }}</h1><div class="sub">{{ mac }}</div></div></div>
     <div class="center" style="gap:10px">
       <p class="p">{{ t("onboard.compare") }}</p>
-      <div class="mono strong-t" style="font-size:44px;letter-spacing:.12em;font-weight:600">{{ sas }}</div>
+      <div class="mono strong-t" style="font-size:calc(var(--fs)*44px);letter-spacing:.12em;font-weight:600">{{ sas }}</div>
       <p class="p s" style="max-width:300px">{{ t("onboard.compareHint") }}</p>
     </div>
     <div class="body" style="flex:none">
       <section data-h="card" data-cut="6" style="padding:4px 6px">
         <div data-h="list">
-          <div class="r" data-h="row"><span class="mk"><Spinner :size="15" /></span><span class="tx"><span class="nm" style="font-size:14px">{{ t("onboard.waitMac") }}</span></span></div>
-          <div class="r" data-h="row"><span class="mk run-t"><Lock /></span><span class="tx"><span class="nm" style="font-size:14px">{{ t("onboard.encrypted") }}</span></span></div>
+          <div class="r" data-h="row"><span class="mk"><Spinner :size="15" /></span><span class="tx"><span class="nm" style="font-size:calc(var(--fs)*14px)">{{ t("onboard.waitMac") }}</span></span></div>
+          <div class="r" data-h="row"><span class="mk run-t"><Lock /></span><span class="tx"><span class="nm" style="font-size:calc(var(--fs)*14px)">{{ t("onboard.encrypted") }}</span></span></div>
         </div>
       </section>
       <button type="button" class="big wide" data-h="btn" data-tone="bad" data-cut="6" style="margin-bottom:18px" @click="stop">{{ t("onboard.differ") }}</button>
@@ -192,7 +192,7 @@ function finish(): void {
   <template v-else-if="step === 'paired'">
     <div class="center" style="flex:none;padding:36px 28px 18px;gap:10px">
       <span data-h="card" data-tone="run" data-cut="8" style="width:58px;height:58px;display:flex;align-items:center;justify-content:center" class="run-t"><Icon name="check" :size="28" /></span>
-      <div class="ttl" style="font-size:24px">{{ t("onboard.pairedTitle") }}</div>
+      <h1 class="ttl" style="font-size:calc(var(--fs)*24px)">{{ t("onboard.pairedTitle") }}</h1>
       <p class="p">{{ t("onboard.pairedLead", { mac: link.mac ?? mac }) }}</p>
     </div>
     <div class="body">

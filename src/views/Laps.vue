@@ -57,7 +57,7 @@ async function resume(job: LapRow): Promise<void> {
       <div data-h="list">
         <button v-for="job in rest" :key="job.id" type="button" class="r" data-h="row" style="min-height:58px" :style="job.paused ? 'opacity:.7' : ''" @click="go('lap', { id: job.id })">
           <span class="mk" :class="job.kind === 'script' || job.paused ? 'faint-t' : ''"><Icon v-if="job.paused" name="pause" :size="15" /><Icon v-else-if="job.kind === 'script'" name="terminal" :size="15" /><AgentMark v-else :agent="agentOf(job)" :size="14" /></span>
-          <span class="tx"><span class="nm">{{ job.name }}</span><span class="ln">{{ line(job) }}</span></span>
+          <span class="tx"><span class="nm">{{ job.name }}</span><span class="ln wr">{{ line(job) }}</span></span>
           <button v-if="job.paused" type="button" data-h="btn" data-cut="5" style="height:34px" :disabled="!canManage || job.held" @click.stop="resume(job)">{{ t("laps.resume") }}</button>
           <span v-else-if="end(job).text" style="display:flex;gap:6px;align-items:center"><span v-if="end(job).dot" data-h="dot" :data-tone="end(job).dot"></span><span class="mt" :class="end(job).cls">{{ end(job).text }}</span></span>
         </button>

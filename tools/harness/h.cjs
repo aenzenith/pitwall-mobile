@@ -1,6 +1,6 @@
 const fs = require('fs');
 const pw = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
-exports.launch = async () => pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+exports.launch = async () => pw.chromium.launch({ args: process.platform === 'darwin' && !process.env.SOFT ? ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // opts: scn, lang ('tr'|'en'), pre (js to run before app), dlg
 exports.page = async (b, o = {}) => {
   const lang = o.lang || 'tr';

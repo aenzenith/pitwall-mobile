@@ -18,6 +18,7 @@
     if (pd && r.kind === 'permission') {
       const P = {
         blind: [rule, ' Tool use', '   github - create_issue(title: "KDVRAPORU") (MCP)', '', ' Do you want to proceed?', ' ❯ 1. Yes', '   2. No', '', ' Esc to cancel'],
+        long: [rule, ' Bash command', dash, '   npm run gonder', ...Array.from({ length: 14 }, (_, i) => '   --satir-' + i), dash, ' Do you want to proceed?', ' ❯ 1. Yes', '   2. No', '', ' Esc to cancel'],
         bare: [rule, ' Bash command', ' Do you want to proceed?', ' ❯ 1. Yes', '   2. No', '', ' Esc to cancel'],
         numbered: [rule, ' Tool use', '   plan - submit(steps)', '   1. first step', '   2. second step', '   MARKERLINE', ' Do you want to proceed?', ' ❯ 1. Yes', '   2. No', '', ' Esc to cancel'],
         // A narrow tab: the question wrapped, no command at all (Codex's final review, C1).

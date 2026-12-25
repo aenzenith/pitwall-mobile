@@ -74,8 +74,8 @@ async function send(): Promise<void> {
   <Back :title="t('card.title')" :sub="card ? `${p?.name ?? ''} · ${t(`board.col.${card.column}`)}` : ''" />
   <div v-if="card" class="body scroll">
     <section data-h="card" :data-tone="tone" data-cut="6" class="pad col" style="gap:8px">
-      <div style="display:flex;gap:8px;align-items:center"><span data-h="dot" :data-tone="tone ?? 'off'"></span><span :class="card.column === 'review' ? 'warn-t' : 'faint-t'" style="font-size:12.5px;font-weight:500">{{ t(`board.col.${card.column}`) }}<template v-if="waitSince"> · {{ ago(waitSince, now) }}</template></span></div>
-      <div class="strong-t" style="font-weight:600;font-size:17px">{{ card.title }}</div>
+      <div style="display:flex;gap:8px;align-items:center"><span data-h="dot" :data-tone="tone ?? 'off'"></span><span :class="card.column === 'review' ? 'warn-t' : 'faint-t'" style="font-size:calc(var(--fs)*12.5px);font-weight:500">{{ t(`board.col.${card.column}`) }}<template v-if="waitSince"> · {{ ago(waitSince, now) }}</template></span></div>
+      <div class="strong-t" style="font-weight:600;font-size:calc(var(--fs)*17px)">{{ card.title }}</div>
       <p v-if="card.note" class="p s" style="white-space:pre-wrap">{{ card.note }}</p>
     </section>
     <template v-if="last">

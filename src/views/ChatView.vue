@@ -8,6 +8,7 @@ import Mic from "../parts/Mic.vue";
 import Pictures from "../parts/Pictures.vue";
 import VoiceTake from "../parts/VoiceTake.vue";
 import { t } from "../lib/i18n";
+import { useDraft } from "../lib/draft";
 import { joined, useVoice } from "../lib/voice";
 import { PICTURES_MAX, usePictures, type Picture } from "../lib/pictures";
 import { ask, canAnswer, canWrite, lastErr, macTakesAll, onEv, sign, tell, view } from "../lib/store";
@@ -224,7 +225,7 @@ const lineShown = computed(() => !!phase.value || counts.value.tasks + counts.va
 /* ---------- writing ---------- */
 
 const grant = useGrant(() => ({ id, name: props.tab.name, projectName: props.tab.projectName }));
-const text = ref("");
+const text = useDraft(`chat:${props.tab.project}:${id}`);
 const sending = ref(false);
 // The composer's mic: what is said goes into the box, never sent by itself; the take goes with the lease.
 const voice = useVoice({
@@ -348,14 +349,22 @@ async function stop(): Promise<void> {
     <div v-else-if="canWrite" style="display:flex;gap:8px;align-items:center;flex:none;margin-bottom:12px">
       <button type="button" class="big" data-h="btn" data-primary :data-tone="tone" data-cut="6" style="flex:1" :disabled="grant.busy.value" @click="grant.open()"><Icon name="shield" :size="16" />{{ t("term.open") }}</button>
     </div>
-    <div v-else style="display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;padding:0 6px 12px;flex:none"><Icon name="eye" :size="16" />{{ t("term.watching") }}</div>
+    <div v-else style="display:flex;align-items:center;gap:7px;color:var(--muted);font-size:calc(var(--fs)*13px);padding:0 6px 12px;flex:none"><Icon name="eye" :size="16" />{{ t("term.watching") }}</div>
   </div>
 </template>
 
 <style scoped>
-.shots { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+/* A phone on its side with its keyboard up: the box and its buttons are one line. */
+@media (max-height: 340px) and (min-width: 540px) {
+  .area { min-height: 46px !important; }
+  .area textarea { height: 26px !important; }
+  .cline { display: none !important; }
+  .area { margin: 0 358px 12px 0; }
+  .area ~ .row2 { position: absolute; right: 14px; bottom: 10px; width: 350px; }
+}
+.shots { display: flex; align-items: center; gap: 6px; font-size: calc(var(--fs) * 13px); color: var(--muted); }
 /* The line over the composer (the Mac's chat's status line): its words cut first, the counts stay. */
-.cline { display: flex; align-items: center; gap: 12px; min-height: 24px; padding: 0 4px; flex: none; font-size: 13px; color: var(--muted); --tone-text: var(--claude-text); }
+.cline { display: flex; align-items: center; gap: 12px; min-height: 24px; padding: 0 4px; flex: none; font-size: calc(var(--fs) * 13px); color: var(--muted); --tone-text: var(--claude-text); }
 .cline[data-agent="codex"] { --tone-text: var(--codex-text); --claude: var(--codex); }
 .cline[data-agent="antigravity"] { --tone-text: var(--antigravity-text); --claude: var(--antigravity); }
 .cphase { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
@@ -385,6 +394,8 @@ async function stop(): Promise<void> {
 }
 @keyframes shimmer-band { from { transform: translateX(-95%); } to { transform: translateX(105%); } }
 @keyframes shimmer-lit { from { transform: translateX(95%); } to { transform: translateX(-105%); } }
+:root.calm .shimmer { color: var(--tone-text); }
+:root.calm .band { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .shimmer { color: var(--tone-text); }
   .band { display: none; }

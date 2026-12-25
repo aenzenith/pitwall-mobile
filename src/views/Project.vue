@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import Icon from "@pw/components/Icon.vue";
 import AgentMark from "@pw/components/AgentMark.vue";
 import Back from "../parts/Back.vue";
 import Confirm from "../parts/Confirm.vue";
-import Conn from "../parts/Conn.vue";
 import { ago } from "../lib/format";
+import { laneOf, standing } from "../lib/night";
+import { across, HALF, look } from "../lib/road";
 import { agentOf } from "../lib/term";
 import { t } from "../lib/i18n";
 import { boardProject, canManage, go, goRoot, now, project, sign, view } from "../lib/store";
@@ -15,6 +16,34 @@ const props = defineProps<{ keyName: string }>();
 /** The kinds of a server's trouble the Mac sends (`registry::Issue::kind`), its own words never. */
 const ISSUES = ["crashed", "error", "unresponsive"];
 const p = computed(() => project(props.keyName));
+
+// The page stands in the project's own lane: the road turns to it, its lights ahead.
+standing.value = props.keyName;
+onBeforeUnmount(() => standing.value === props.keyName && (standing.value = null));
+const scroll = ref<HTMLElement | null>(null);
+/** The page's own scroll, and where its first card stands: now is drawn right over that card. */
+const down = ref(0);
+const top = ref(230);
+function measure(): void {
+  const first = scroll.value?.querySelector(".srv");
+  if (first && scroll.value) top.value = first.getBoundingClientRect().top + scroll.value.scrollTop;
+}
+let sized: ResizeObserver | null = null;
+onMounted(() => {
+  measure();
+  sized = new ResizeObserver(measure);
+  if (scroll.value) sized.observe(scroll.value);
+});
+onBeforeUnmount(() => sized?.disconnect());
+watch(
+  [() => laneOf(props.keyName), top, down],
+  ([lane, card, scrolled]) => {
+    const near = Math.max(0.2, (card - 22) / window.innerHeight);
+    look({ horizon: near - 0.13, near, width: 2.7, side: lane < 0 ? 0 : across(lane) * HALF, light: Math.max(0.2, 1 - scrolled / 220), foot: near + 160 / window.innerHeight }, { focus: lane < 0 ? null : props.keyName, moves: true });
+  },
+  { immediate: true },
+);
+
 const tabs = computed(() => (view.value?.tabs ?? []).filter((tab) => tab.project === props.keyName));
 const loose = computed(() => (p.value?.sessions ?? []).filter((s) => s.tab === null));
 // Only a session that waits has a page of its own (`wait.get`).
@@ -59,61 +88,60 @@ function openBoard(): void {
 
 <template>
   <template v-if="p">
-    <Back :title="p.name" :sub="[p.branch ? p.branch + (p.ahead ? ` ↑${p.ahead}` : '') + (p.behind ? ` ↓${p.behind}` : '') : '', p.changed ? t('project.changed', { n: p.changed }) : ''].filter(Boolean).join(' · ')"><Conn /></Back>
-    <div class="body scroll" style="gap:9px">
-      <section data-h="card" data-cut="6" class="pad col" style="gap:10px">
-        <div style="display:flex;align-items:center;gap:9px"><span data-h="dot" :data-tone="up || changing ? 'run' : p.server === 'crashed' ? 'bad' : 'off'"></span><span class="strong-t" style="font-weight:600;flex:1">{{ t(`project.server.${p.server}`) }}</span><span v-if="p.port" class="mono faint-t" style="font-size:12px">localhost:{{ p.port }}</span></div>
+    <Back :title="p.name" :sub="[p.branch ? p.branch + (p.ahead ? ` ↑${p.ahead}` : '') + (p.behind ? ` ↓${p.behind}` : '') : '', p.changed ? t('project.changed', { n: p.changed }) : ''].filter(Boolean).join(' · ')" />
+    <div class="lgap" aria-hidden="true"></div>
+    <div ref="scroll" class="body scroll lists" @scroll.passive="down = Math.round(($event.target as HTMLElement).scrollTop)">
+      <section class="srv" data-h="card" data-cut="8">
+        <div class="svh"><span data-h="dot" :data-tone="up || changing ? 'run' : p.server === 'crashed' ? 'bad' : 'off'"></span><span class="tx"><strong>{{ t(`project.server.${p.server}`) }}</strong><em v-if="up && p.port">localhost:{{ p.port }}<template v-if="p.startedAt && now - p.startedAt >= 45000"> · {{ t("night.upFor", { ago: ago(p.startedAt, now) }) }}</template></em></span></div>
         <p v-if="p.issue && ISSUES.includes(p.issue)" class="p s bad-t">{{ t(`project.issue.${p.issue}`) }}</p>
-        <div class="row2">
+        <div class="acts hand">
           <template v-if="up">
-            <button type="button" data-h="btn" data-cut="5" style="height:40px" :disabled="!canManage || busy || changing" @click="sure = 'restart'"><Icon name="restart" :size="15" />{{ t("project.restart") }}</button>
-            <button type="button" data-h="btn" data-tone="bad" data-cut="5" style="height:40px" :disabled="!canManage || busy || changing" @click="sure = 'stop'"><Icon name="stop" :size="14" />{{ t("project.stop") }}</button>
+            <button type="button" data-h="btn" data-tone="bad" data-cut="6" :disabled="!canManage || busy || changing" @click="sure = 'stop'"><Icon name="stop" :size="17" />{{ t("project.stop") }}</button>
+            <button type="button" data-h="btn" data-cut="6" :disabled="!canManage || busy || changing" @click="sure = 'restart'"><Icon name="restart" :size="17" />{{ t("project.restart") }}</button>
           </template>
-          <button v-else type="button" data-h="btn" data-primary data-cut="5" style="height:40px" :disabled="!canManage || busy || changing" @click="server('start')"><Icon name="play" :size="15" />{{ t("project.start") }}</button>
-          <button type="button" data-h="btn" data-cut="5" style="height:40px" @click="go('output', { key: keyName })"><Icon name="terminal" :size="15" />{{ t("project.output") }}</button>
+          <button v-else type="button" data-h="btn" data-primary data-cut="6" :disabled="!canManage || busy || changing" @click="server('start')"><Icon name="play" :size="17" />{{ t("project.start") }}</button>
+          <button type="button" data-h="btn" data-cut="6" @click="go('output', { key: keyName })"><Icon name="terminal" :size="17" />{{ t("project.output") }}</button>
         </div>
         <p v-if="!canManage" class="hint">{{ t("project.needManage") }}</p>
       </section>
 
-      <template v-if="p.commands.length">
-        <div class="lbl"><span>{{ t("project.commands") }}</span></div>
-        <section data-h="card" data-cut="6" style="padding:2px 6px">
+      <template v-if="tabs.length || loose.length">
+        <h2 class="gh">{{ t("night.inLane") }}</h2>
+        <section class="bx" data-h="card" data-cut="8">
           <div data-h="list">
-            <div v-for="c in p.commands" :key="c.id" class="r" data-h="row" style="min-height:46px" :style="c.askFirst ? 'opacity:.7' : ''">
-              <span v-if="c.askFirst" class="mk faint-t"><Icon name="lock" :size="14" /></span>
-              <span v-else class="mk"><span data-h="dot" :data-tone="tone(c)"></span></span>
-              <span class="tx"><span class="nm mono" style="font-size:13px">{{ c.name }}</span><span class="ln">{{ c.askFirst ? t("project.command.askFirst") : state(c) }}</span></span>
+            <button v-for="tab in tabs" :key="tab.id" type="button" class="r" data-h="row" @click="go('tab', { id: tab.id })">
+              <span class="mk"><AgentMark v-if="tab.kind !== 'shell'" :agent="agentOf(tab.kind) ?? 'claude'" :size="17" /><span v-else class="faint-t"><Icon name="terminal" :size="18" /></span></span>
+              <span class="tx"><strong>{{ tab.name }}</strong><em :class="tab.state === 'permission' || tab.state === 'asking' ? `${agentOf(tab.kind) ?? 'claude'}-t` : ''">{{ tabLine(tab) }}</em></span>
+              <span class="chev"><Icon name="chevron" :size="17" /></span>
+            </button>
+            <component :is="waits(s.handle) ? 'button' : 'div'" v-for="s in loose" :key="s.handle" :type="waits(s.handle) ? 'button' : undefined" class="r" data-h="row" @click="waits(s.handle) && go('wait', { handle: s.handle })">
+              <span class="mk"><AgentMark :agent="s.agent" :size="17" /></span>
+              <span class="tx"><strong>{{ s.name || t(`place.${s.place}`) }}</strong><em>{{ sessionLine(s) }}<template v-if="s.name"> · {{ t(`placeShort.${s.place}`) }}</template></em></span>
+              <span v-if="waits(s.handle)" class="chev"><Icon name="chevron" :size="17" /></span>
+            </component>
+          </div>
+        </section>
+      </template>
+
+      <template v-if="p.commands.length">
+        <h2 class="gh">{{ t("project.commands") }}</h2>
+        <section class="bx" data-h="card" data-cut="8">
+          <div data-h="list">
+            <div v-for="c in p.commands" :key="c.id" class="pr hand" data-h="row">
+              <span class="hit"><span v-if="c.askFirst" class="mk faint-t"><Icon name="lock" :size="16" /></span><span v-else class="mk"><span data-h="dot" :data-tone="tone(c)"></span></span><span class="tx"><strong class="mono">{{ c.name }}</strong><em>{{ c.askFirst ? t("project.command.askFirst") : state(c) }}</em></span></span>
               <template v-if="!c.askFirst">
-                <button v-if="c.status === 'running' || c.status === 'busy'" type="button" data-h="btn" data-quiet data-cut="4" style="width:36px;height:36px" :disabled="!canManage" :aria-label="t('project.stop')" @click="command(c, 'stop')"><Icon name="stop" :size="14" /></button>
-                <button v-else type="button" data-h="btn" data-quiet data-cut="4" style="width:36px;height:36px" :disabled="!canManage" :aria-label="t('project.command.run')" @click="command(c, 'run')"><Icon name="play" :size="15" /></button>
+                <button v-if="c.status === 'running' || c.status === 'busy'" type="button" class="ib" data-h="btn" data-cut="5" :disabled="!canManage" :aria-label="t('project.command.stopTitle', { name: c.name, project: p.name })" @click="command(c, 'stop')"><Icon name="stop" :size="17" /></button>
+                <button v-else type="button" class="ib" data-h="btn" data-cut="5" :disabled="!canManage" :aria-label="t('project.command.runTitle', { name: c.name, project: p.name })" @click="command(c, 'run')"><Icon name="play" :size="18" /></button>
               </template>
             </div>
           </div>
         </section>
       </template>
 
-      <template v-if="tabs.length || loose.length">
-        <div class="lbl"><span>{{ t("project.tabs") }}</span><b>{{ tabs.length }}</b></div>
-        <section data-h="card" data-cut="6" style="padding:2px 6px">
-          <div data-h="list">
-            <button v-for="tab in tabs" :key="tab.id" type="button" class="r" data-h="row" style="min-height:46px" @click="go('tab', { id: tab.id })">
-              <span class="mk"><AgentMark v-if="tab.kind !== 'shell'" :agent="agentOf(tab.kind) ?? 'claude'" :size="14" /><span v-else class="faint-t"><Icon name="terminal" :size="16" /></span></span>
-              <span class="tx"><span class="nm" style="font-size:13.5px">{{ tab.name }}</span><span class="ln" :class="tab.state === 'permission' || tab.state === 'asking' ? `${agentOf(tab.kind) ?? 'claude'}-t` : ''">{{ tabLine(tab) }}</span></span>
-              <span class="chev"><Icon name="chevron" :size="15" /></span>
-            </button>
-            <component :is="waits(s.handle) ? 'button' : 'div'" v-for="s in loose" :key="s.handle" :type="waits(s.handle) ? 'button' : undefined" class="r" data-h="row" style="min-height:46px" @click="waits(s.handle) && go('wait', { handle: s.handle })">
-              <span class="mk"><AgentMark :agent="s.agent" :size="14" /></span>
-              <span class="tx"><span class="nm" style="font-size:13.5px">{{ t(`place.${s.place}`) }}</span><span class="ln">{{ sessionLine(s) }}</span></span>
-              <span v-if="waits(s.handle)" class="chev"><Icon name="chevron" :size="15" /></span>
-            </component>
-          </div>
-        </section>
-      </template>
-
-      <section data-h="card" data-cut="6" style="padding:2px 6px">
+      <section class="bx last" data-h="card" data-cut="8">
         <div data-h="list">
-          <button v-if="run" type="button" class="r" data-h="row" style="min-height:44px" @click="go('checkpoint')"><span class="mk" :class="run.run === 'failed' ? 'bad-t' : 'run-t'"><Icon name="pull-request" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ t("checkpoint.title") }}</span><span class="ln">{{ runLine }}</span></span><span class="chev"><Icon name="chevron" :size="15" /></span></button>
-          <button type="button" class="r" data-h="row" style="min-height:44px" @click="openBoard"><span class="mk faint-t"><Icon name="board" :size="16" /></span><span class="tx"><span class="nm" style="font-size:13.5px">{{ t("nav.board") }}</span><span class="ln">{{ t("project.boardLine", { next: p.upNext, work: p.atWork, review: p.review }) }}</span></span><span class="chev"><Icon name="chevron" :size="15" /></span></button>
+          <button v-if="run" type="button" class="r" data-h="row" @click="go('checkpoint')"><span class="mk" :class="run.run === 'failed' ? 'bad-t' : 'run-t'"><Icon name="pull-request" :size="18" /></span><span class="tx"><strong>{{ t("checkpoint.title") }}</strong><em>{{ runLine }}</em></span><span class="chev"><Icon name="chevron" :size="17" /></span></button>
+          <button type="button" class="r" data-h="row" @click="openBoard"><span class="mk faint-t"><Icon name="board" :size="18" /></span><span class="tx"><strong>{{ t("nav.board") }}</strong><em>{{ t("project.boardLine", { next: p.upNext, work: p.atWork, review: p.review }) }}</em></span><span class="chev"><Icon name="chevron" :size="17" /></span></button>
         </div>
       </section>
     </div>
