@@ -25,6 +25,13 @@
   }
 
   const page = document.documentElement;
+  // A picture that names its size and is then made wider or narrower alone keeps its shape: its
+  // `height` held it at the old one and it was drawn stretched. Any height the canvas's own styles
+  // give wins, in a layer of theirs too: this one is named before them all.
+  const shape = document.createElement("style");
+  shape.textContent = `@layer __pitwall{:where(img[width][height]:not([style*="object-fit"])){height:auto}}`;
+  (document.head || page).append(shape);
+
   let port = null;
   const say = (message) => port?.postMessage(JSON.stringify(message));
 
