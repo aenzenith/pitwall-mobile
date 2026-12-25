@@ -1,6 +1,7 @@
 {
   "pic.add": "Görsel ekle",
   "pic.count": "{n} görsel",
+  "pic.open": "{n}. görseli büyüt",
   "pic.remove": "{n}. görseli çıkar",
   "pic.most": "Bir seferde en fazla {n} görsel gönderebilirsin.",
   "pic.unread": "Telefon görsellerden birini okuyamadı.",

@@ -4,6 +4,7 @@
     "one": "{n} image",
     "other": "{n} images"
   },
+  "pic.open": "Enlarge image {n}",
   "pic.remove": "Remove image {n}",
   "pic.most": "You can send {n} images at a time.",
   "pic.unread": "The phone could not read one of the images.",
