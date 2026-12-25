@@ -372,7 +372,7 @@ const sub = computed(() => {
         <p v-if="got.kind === 'permission' && parsed.note" class="p s" style="color:var(--soft)">{{ parsed.note }}</p>
         <p v-if="got.kind === 'question' && multi" class="hint" style="margin:0">{{ t("wait.multiHint") }}<template v-if="tickN"> · {{ t("wait.pickedN", { n: tickN }) }}</template></p>
         <div v-if="got.kind === 'question' && !review" data-h="list" style="margin:2px -6px 0">
-          <div v-for="row in rows" :key="row.n" class="opt" data-h="row" :data-sel="(multi ? ticked.has(row.n) : picked === row.n) ? 1 : undefined" @click="multi ? toggle(row) : (picked = row.n)">
+          <div v-for="row in rows" :key="row.n" class="opt" data-h="row" data-press :data-sel="(multi ? ticked.has(row.n) : picked === row.n) ? 1 : undefined" @click="multi ? toggle(row) : (picked = row.n)">
             <span data-h="check" :aria-checked="multi ? ticked.has(row.n) : picked === row.n"></span>
             <span class="optx"><span>{{ isFree(row) ? t("wait.other") : row.label }}</span><span v-if="row.description && !isFree(row)" class="optd">{{ row.description }}</span></span>
           </div>

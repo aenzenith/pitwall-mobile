@@ -129,7 +129,7 @@ function names(event: Event): void {
           <input type="checkbox" role="switch" data-h="switch" :checked="on" :disabled="busy" @change="toggle" />
         </label>
         <template v-if="on">
-          <div v-for="group in groups" :key="group.key" class="opt" data-h="row" style="min-height:40px" @click="tick(group.boxes)"><span data-h="check" :aria-checked="ticked(group.boxes)"></span>{{ t(`push.group.${group.key}`) }}</div>
+          <div v-for="group in groups" :key="group.key" class="opt" data-h="row" data-press style="min-height:40px" @click="tick(group.boxes)"><span data-h="check" :aria-checked="ticked(group.boxes)"></span>{{ t(`push.group.${group.key}`) }}</div>
           <label class="r" data-h="row" style="min-height:52px">
             <span class="tx"><span class="nm" style="font-size:13.5px">{{ t("push.names") }}</span><span class="ln" style="white-space:normal">{{ state.names && mac && !mac.names ? t("push.namesMac") : t("push.namesHint") }}</span></span>
             <input type="checkbox" role="switch" data-h="switch" :checked="!!state.names" :disabled="busy" @change="names" />

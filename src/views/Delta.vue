@@ -102,7 +102,7 @@ async function skip(card: Card): Promise<void> {
         <div class="strong-t" style="font-weight:600">{{ t("delta.wants") }}</div>
         <p class="hint" style="margin:0 0 2px">{{ t("delta.tickHint") }}</p>
         <div data-h="list" style="margin:0 -6px">
-          <div v-for="act in card.acts" :key="act.n" class="opt" data-h="row" style="align-items:flex-start;height:auto;min-height:44px;padding-block:8px" @click="flip(card, act.n)">
+          <div v-for="act in card.acts" :key="act.n" class="opt" data-h="row" data-press style="align-items:flex-start;height:auto;min-height:44px;padding-block:8px" @click="flip(card, act.n)">
             <span data-h="check" :aria-checked="has(card, act.n)" style="margin-top:2px"></span>
             <div class="col" style="gap:5px;min-width:0;flex:1">
               <div style="color:var(--strong);overflow-wrap:anywhere">{{ act.text }}</div>

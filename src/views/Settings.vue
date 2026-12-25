@@ -109,8 +109,8 @@ async function unpair(): Promise<void> {
   <Sheet v-if="picking" @close="picking = false">
     <p class="h2">{{ t("settings.language") }}</p>
     <div data-h="list" style="margin:0 -4px;max-height:55vh;overflow-y:auto">
-      <div class="opt" data-h="row" @click="pick(null); picking = false"><span data-h="check" :aria-checked="!userLang"></span>{{ t("settings.langMac") }}</div>
-      <div v-for="each in LANGUAGES" :key="each.code" class="opt" data-h="row" @click="pick(each.code); picking = false"><span data-h="check" :aria-checked="userLang === each.code"></span>{{ each.name }}</div>
+      <div class="opt" data-h="row" data-press @click="pick(null); picking = false"><span data-h="check" :aria-checked="!userLang"></span>{{ t("settings.langMac") }}</div>
+      <div v-for="each in LANGUAGES" :key="each.code" class="opt" data-h="row" data-press @click="pick(each.code); picking = false"><span data-h="check" :aria-checked="userLang === each.code"></span>{{ each.name }}</div>
     </div>
   </Sheet>
   <Confirm v-if="forgetting" :title="t('settings.forgetAsk', { mac: link.mac ?? '' })" :body="t('settings.forgetBody')" :button="t('settings.forgetButton')" tone="bad" :busy="busy" @ok="unpair" @close="forgetting = false" />

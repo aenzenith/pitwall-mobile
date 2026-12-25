@@ -222,11 +222,11 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
         <p class="p" style="color:var(--ink);font-size:15px;margin:0">{{ q.question }}</p>
         <p v-if="q.multi" class="hint" style="margin:0">{{ t("wait.multiHint") }}<template v-if="picked(at).length + (otherOn[at] ? 1 : 0)"> · {{ t("wait.pickedN", { n: picked(at).length + (otherOn[at] ? 1 : 0) }) }}</template></p>
         <div data-h="list" style="margin:0 -6px">
-          <div v-for="option in q.options" :key="option.label" class="opt" data-h="row" :data-sel="picked(at).includes(option.label) ? 1 : undefined" @click="can && toggle(at, option.label)">
+          <div v-for="option in q.options" :key="option.label" class="opt" data-h="row" data-press :data-sel="picked(at).includes(option.label) ? 1 : undefined" @click="can && toggle(at, option.label)">
             <span data-h="check" :aria-checked="picked(at).includes(option.label)"></span>
             <span class="optx"><span>{{ option.label }}</span><span v-if="option.description" class="optd">{{ option.description }}</span></span>
           </div>
-          <div class="opt" data-h="row" :data-sel="otherOn[at] ? 1 : undefined" @click="can && toggleOther(at)">
+          <div class="opt" data-h="row" data-press :data-sel="otherOn[at] ? 1 : undefined" @click="can && toggleOther(at)">
             <span data-h="check" :aria-checked="!!otherOn[at]"></span>
             <span class="optx"><span>{{ t("wait.other") }}</span></span>
           </div>
@@ -248,7 +248,7 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
       <div v-if="can" class="lbl" style="padding:2px 0 0"><span>{{ t("ask.plan.modes") }}</span></div>
       <div v-if="can" data-h="list" style="margin:0 -6px">
         <template v-for="mode in planModes" :key="mode">
-          <div v-if="full || mode === 'default'" class="opt" data-h="row" :data-sel="planMode === mode ? 1 : undefined" @click="planMode = mode">
+          <div v-if="full || mode === 'default'" class="opt" data-h="row" data-press :data-sel="planMode === mode ? 1 : undefined" @click="planMode = mode">
             <span data-h="check" :aria-checked="planMode === mode"></span>
             <span class="optx"><span>{{ t(`ask.plan.mode.${mode}${codex && mode !== "acceptEdits" ? ".codex" : ""}`) }}</span></span>
           </div>
@@ -283,7 +283,7 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
             <div class="scr" data-h="card" data-cut="4" style="font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere">{{ alwaysRules.join("\n") }}</div>
           </div>
           <div v-if="offer.places.length > 1" data-h="list" style="margin:0 -6px">
-            <div v-for="each in offer.places" :key="each" class="opt" data-h="row" :data-sel="placeNow === each ? 1 : undefined" style="min-height:40px" @click="place = each">
+            <div v-for="each in offer.places" :key="each" class="opt" data-h="row" data-press :data-sel="placeNow === each ? 1 : undefined" style="min-height:40px" @click="place = each">
               <span data-h="check" :aria-checked="placeNow === each"></span><span class="optx"><span>{{ t(`ask.place.${each}`) }}</span></span>
             </div>
           </div>
@@ -311,7 +311,7 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
       <template v-for="each in isUrl ? [] : fields" :key="each.name">
         <div v-if="each.kind !== 'boolean'" class="lbl" style="padding:2px 0 0"><span>{{ each.label }}<template v-if="each.required"> *</template></span></div>
         <div v-if="each.kind === 'enum'" data-h="list" style="margin:0 -6px">
-          <div v-for="option in each.options" :key="option" class="opt" data-h="row" :data-sel="texts[each.name] === option ? 1 : undefined" @click="can && (texts[each.name] = option)">
+          <div v-for="option in each.options" :key="option" class="opt" data-h="row" data-press :data-sel="texts[each.name] === option ? 1 : undefined" @click="can && (texts[each.name] = option)">
             <span data-h="check" :aria-checked="texts[each.name] === option"></span><span class="optx"><span>{{ option }}</span></span>
           </div>
         </div>

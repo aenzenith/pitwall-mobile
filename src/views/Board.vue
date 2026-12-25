@@ -106,7 +106,7 @@ async function give(): Promise<void> {
     <span data-h="seg" class="seg-wide" data-cut="5"><button v-for="c in columns" :key="c" type="button" :class="{ on: col === c }" :aria-pressed="col === c" @click="col = c">{{ label(c) }}</button></span>
     <button v-if="state === 'failed'" type="button" class="big wide" data-h="btn" data-cut="6" @click="again">{{ t("term.retry") }}</button>
     <p v-else-if="!list.length" class="p s" style="padding:14px 6px">{{ t(state === "read" || (view && !key) ? "board.empty" : "common.loading") }}</p>
-    <section v-for="c in list" :key="c.id" data-h="card" data-cut="6" class="pad col" style="gap:7px" @click="go('card', { id: c.id, project: key })">
+    <section v-for="c in list" :key="c.id" data-h="card" data-press data-cut="6" class="pad col" style="gap:7px" @click="go('card', { id: c.id, project: key })">
       <div class="strong-t" style="font-weight:600;font-size:15px">{{ c.title }}</div>
       <p v-if="c.note" class="p s" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{{ c.note }}</p>
       <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
