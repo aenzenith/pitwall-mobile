@@ -11,7 +11,7 @@ const fs = require('fs');
       await p.evaluate(() => 0);
       // drive a signed verb: Board > add card
       await p.locator('.nav button').nth(3).click(); await p.waitForTimeout(400);
-      await p.getByText(loc['board.add'], { exact: true }).first().click(); await p.waitForTimeout(500);
+      await p.locator(`[aria-label="${loc['board.add']}"]`).click(); await p.waitForTimeout(500);
       await p.locator('input').first().fill('x'); await p.getByText(loc['board.addButton'], { exact: true }).first().click(); await p.waitForTimeout(700);
       const body = await p.evaluate(() => document.body.innerText);
       const want = loc['err.' + code];

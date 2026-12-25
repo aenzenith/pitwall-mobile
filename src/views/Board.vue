@@ -101,6 +101,7 @@ async function give(): Promise<void> {
   <div class="top">
     <div class="grow"><div class="ttl">{{ t("board.title") }}</div></div>
     <button type="button" data-h="field" data-cut="5" style="height:38px;gap:8px;color:var(--strong);font-size:14px;max-width:190px" @click="pickProject = true"><span data-h="dot" data-tone="run"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ current?.name ?? "—" }}</span><Icon name="chevron-down" :size="15" /></button>
+    <button v-if="canManage" type="button" data-h="btn" data-primary data-cut="5" style="width:38px;height:38px;padding:0;flex:none" :aria-label="t('board.add')" @click="adding = true"><Icon name="plus" :size="17" /></button>
   </div>
   <div class="body scroll" style="gap:10px">
     <span data-h="seg" class="seg-wide" data-cut="5"><button v-for="c in columns" :key="c" type="button" :class="{ on: col === c }" :aria-pressed="col === c" @click="col = c">{{ label(c) }}</button></span>
@@ -117,7 +118,6 @@ async function give(): Promise<void> {
       </div>
     </section>
   </div>
-  <button v-if="canManage" type="button" class="fab" data-h="btn" data-primary data-cut="6" @click="adding = true"><Icon name="plus" :size="16" />{{ t("board.add") }}</button>
 
   <Sheet v-if="pickProject" @close="pickProject = false">
     <p class="h2">{{ t("board.pickProject") }}</p>
