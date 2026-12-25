@@ -54,9 +54,10 @@ const HOP_FOR = 0.24;
 /** The body: a rounded equilateral triangle about (12, 13.9). */
 const CX = 12;
 const CY = 13.9;
-const EDGE = 1.5;
+const FULL = { edge: 1.5, head: 2.2 };
+/** Drawn large on the phone's dock, where the edge would else read as a thick frame. */
+const THIN = { edge: 1, head: 1.7 };
 /** The light's head, its glow, its trail. */
-const HEAD = 2.2;
 const HEAD_LEN = 0.09;
 const GLOW_W = 4.2;
 const SEG = 40;
@@ -262,7 +263,7 @@ function light(g: Element, filter: string): Light {
 
 /** `k0` is how much of the light there is (the second one's share while it joins); `tail` the
  * whole trail's length, which the head fades in with. */
-function drawLight(L: Light, head: number, tail: number, k0: number, glow: number, edge: [number, number, number], col: [number, number, number]): void {
+function drawLight(L: Light, head: number, tail: number, k0: number, glow: number, edge: [number, number, number], col: [number, number, number], w: { edge: number; head: number }): void {
   const len = tail * k0;
   const on = len > 0.004;
   if (!on) {
@@ -277,7 +278,7 @@ function drawLight(L: Light, head: number, tail: number, k0: number, glow: numbe
     const u0 = i / SEG;
     const u1 = (i + 1) / SEG;
     p.setAttribute("d", piece(head - len * (1 - u0), head - len * (1 - u1)));
-    p.setAttribute("stroke-width", String(EDGE));
+    p.setAttribute("stroke-width", String(w.edge));
     p.setAttribute("stroke", css(mix(edge, col, Math.pow(u1, 1.5))));
   });
   const g = len * 0.7;
@@ -294,7 +295,7 @@ function drawLight(L: Light, head: number, tail: number, k0: number, glow: numbe
     const u0 = i / CAP_SEG;
     const u1 = (i + 1) / CAP_SEG;
     p.setAttribute("d", piece(head - HEAD_LEN * (1 - u0), head - HEAD_LEN * (1 - u1)));
-    p.setAttribute("stroke-width", (EDGE + (HEAD - EDGE) * Math.pow(u1, 0.8)).toFixed(3));
+    p.setAttribute("stroke-width", (w.edge + (w.head - w.edge) * Math.pow(u1, 0.8)).toFixed(3));
     p.setAttribute("stroke", css(col));
     p.style.opacity = String(lit);
   });
@@ -310,7 +311,8 @@ export interface DeltaFace {
 
 let ids = 0;
 
-export function deltaFace(svg: SVGSVGElement, state: DeltaMood, agent: Agent): DeltaFace {
+export function deltaFace(svg: SVGSVGElement, state: DeltaMood, agent: Agent, thin = false): DeltaFace {
+  const weight = thin ? THIN : FULL;
   const filter = `delta-glow-${++ids}`;
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("fill", "none");
@@ -320,7 +322,7 @@ export function deltaFace(svg: SVGSVGElement, state: DeltaMood, agent: Agent): D
   svg.appendChild(defs);
   const g = document.createElementNS(NS, "g");
   svg.appendChild(g);
-  const body = path(g, { d: BODY.d, "stroke-width": EDGE, "stroke-linejoin": "round" });
+  const body = path(g, { d: BODY.d, "stroke-width": weight.edge, "stroke-linejoin": "round" });
   const lights = [light(g, filter), light(g, filter)];
   const eyes = [9.5, 14.5].map((x) => {
     const o = document.createElementNS(NS, "ellipse");
@@ -335,6 +337,8 @@ export function deltaFace(svg: SVGSVGElement, state: DeltaMood, agent: Agent): D
   const lap: Mover = { p: BODY.home, v: 0, park: null };
   let colors = palette(svg);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  // The system's word for less motion, or the app's own (`html.calm`).
+  const calm = (): boolean => reduce.matches || document.documentElement.classList.contains("calm");
 
   // The eyes' pull towards the pointer while idle.
   let fx = 0;
@@ -361,14 +365,19 @@ export function deltaFace(svg: SVGSVGElement, state: DeltaMood, agent: Agent): D
   function onPointer(e: PointerEvent): void {
     pointer = [e.clientX, e.clientY];
     pointerMoved = true;
-    if (mood === "idle" && !reduce.matches) run();
+    if (mood === "idle" && !calm()) run();
   }
 
   function step(now: number): void {
     frame = 0;
+    // 30 frames a second are enough for a face this small.
+    if (now - last < 28 && now > last) {
+      frame = requestAnimationFrame(step);
+      return;
+    }
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
-    const still = reduce.matches;
+    const still = calm();
     const t = still ? 0 : now / 1000;
     const goal = want();
     let settled = true;
@@ -416,8 +425,8 @@ export function deltaFace(svg: SVGSVGElement, state: DeltaMood, agent: Agent): D
     const P = colors;
     const col = mix(mix(mix(P.claude, P.codex, c.cx), P.warn, c.warn), P.bad, c.bad);
     const edge = mix(mix(P.text, P.track, c.dim), col, c.tint);
-    drawLight(lights[0], lap.p, c.tail, 1, c.glow, edge, col);
-    drawLight(lights[1], lap.p + 0.5, c.tail, c.two, c.glow * c.two, edge, col);
+    drawLight(lights[0], lap.p, c.tail, 1, c.glow, edge, col, weight);
+    drawLight(lights[1], lap.p + 0.5, c.tail, c.two, c.glow * c.two, edge, col, weight);
     const [hx0, hy0] = pointAt(lap.p);
     const hd = Math.hypot(hx0 - CX, hy0 - CY) || 1;
     const hx = ((hx0 - CX) / hd) * 1.0;
@@ -456,7 +465,7 @@ export function deltaFace(svg: SVGSVGElement, state: DeltaMood, agent: Agent): D
   // The theme's tokens, read again when the page's theme changes.
   const themes = new MutationObserver(() => {
     colors = palette(svg);
-    if (!frame) draw(reduce.matches ? 0 : performance.now() / 1000);
+    if (!frame) draw(calm() ? 0 : performance.now() / 1000);
   });
   themes.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-surface"] });
   addEventListener("pointermove", onPointer, { passive: true });

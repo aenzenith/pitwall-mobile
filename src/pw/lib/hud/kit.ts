@@ -50,7 +50,7 @@ export const KIT: HudKit = (() => {
   let lite = liteNow();
   // Still: the system asks for less motion, the ground is Donmuş (data-ground="frozen") or the look
   // is Performans.
-  const stillNow = () => RM.matches || Q.has("reduce") || html.dataset.ground === "frozen" || lite;
+  const stillNow = () => RM.matches || html.classList.contains("calm") || Q.has("reduce") || html.dataset.ground === "frozen" || lite;
   let still = stillNow();
   /** Whether a menu, a tooltip or a window of the kit's fades in and out: unless still, and under
    * Performans unless the system asks for less motion. */
@@ -1257,6 +1257,7 @@ void main(){
         it.sheetEl = it.kind === "sheet" || it.kind === "pane" ? el : el.parentElement && el.parentElement.closest("[data-h=sheet],[data-h=pane]");
         it.inSheet = it.kind === "sheet" || it.kind === "pane" ? (el.parentElement && el.parentElement.closest("[data-h=sheet],[data-h=pane]")) || null : null;
         it.clipEl = clipOf(el, it.root);
+        it.clipOut = it.clipEl && it.clipEl !== it.root ? clipOf(it.clipEl, it.root) : null;
         it.listEl = (it.kind === "row" || it.kind === "card") && el.parentElement ? el.parentElement.closest("[data-h=list]") : null;
         placeOf(it);
         it.scanned = true;
@@ -1399,6 +1400,13 @@ void main(){
         if (!ce.hasAttribute("data-hclip")) {
           if (ce.scrollTop <= 0) it.clip[1] -= 10;
           if (ce.scrollTop + ce.clientHeight >= ce.scrollHeight - 1) it.clip[3] += 12;
+        }
+        // A scroller inside another (the phone's deck in its page, a column in the board): what the
+        // outer one hides is hidden too.
+        if (it.clipOut) {
+          const o = it.clipOut.getBoundingClientRect();
+          it.clip[0] = Math.max(it.clip[0], o.left); it.clip[1] = Math.max(it.clip[1], o.top);
+          it.clip[2] = Math.min(it.clip[2], o.right); it.clip[3] = Math.min(it.clip[3], o.bottom);
         }
       } else it.clip = null;
       // A list's own data-hclip clips its selection light along the way it scrolls (a row of tabs
@@ -1690,7 +1698,15 @@ void main(){
     dirty = 3;
   }, true);
   document.addEventListener("pointerleave", () => { hover.clear(); pointer.x = pointer.y = 0; dirty = 3; });
+  // A hold is a finger that stays: one that slid away, or left the button, asks for nothing.
+  let holding = null;
+  const letHold = () => { if (!holding) return; holding.it.charging = false; holding = null; };
   addEventListener("pointermove", (e) => {
+    if (holding && e.pointerId === holding.id) {
+      const r = holding.it.el.getBoundingClientRect();
+      const inside = e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4;
+      if (!inside || Math.hypot(e.clientX - holding.x, e.clientY - holding.y) > 16) { holding.it.down = false; letHold(); }
+    }
     const L = host ? host.lens() : { x: 0, y: 0, w: W, h: H };
     pointer.x = clamp(((e.clientX - L.x) / L.w) * 2 - 1, -1, 1); pointer.y = clamp(((e.clientY - L.y) / L.h) * 2 - 1, -1, 1);
     pointer.cx = e.clientX; pointer.cy = e.clientY; dirty = 3;
@@ -1699,28 +1715,35 @@ void main(){
     const n = e.target.closest && e.target.closest("[data-h=btn]"), it = n && S.get(n);
     if (!it || e.button) return;
     it.down = true;
-    if (n.dataset.hold !== undefined && !n.disabled) { it.charging = true; it.release = false; try { n.setPointerCapture(e.pointerId); } catch (x) { /* none */ } }
+    if (n.dataset.hold !== undefined && !n.disabled) {
+      // Each press fills the button from nothing: two short ones are no hold.
+      it.charging = true; it.release = false; it.charge = 0; holding = { it, id: e.pointerId, x: e.clientX, y: e.clientY };
+      try { n.setPointerCapture(e.pointerId); } catch (x) { /* none */ }
+    }
     dirty = 3;
   }, true);
   addEventListener("pointerup", (e) => {
+    holding = null;
     for (const it of items) {
       if (!it.down) continue;
       it.down = false;
       if (it.charging) {
         const r = it.el.getBoundingClientRect();
         const inside = e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4;
-        if (inside) it.release = true; else it.charging = false;
+        // Let go before it was charged, it does nothing: a tap is no hold.
+        if (!inside || it.charge < 1) it.charging = false;
       }
     }
     dirty = 3;
   }, true);
-  addEventListener("pointercancel", () => { for (const it of items) { it.down = false; it.charging = false; } });
+  addEventListener("pointercancel", () => { holding = null; for (const it of items) { it.down = false; it.charging = false; } });
   addEventListener("click", (e) => {
     const n = e.target.closest && e.target.closest("[data-h=btn]"), it = n && S.get(n);
     if (!it) return;
     if (n.dataset.hold !== undefined) {
       // A key's press charges it quickly; a pointer's hold has charged it already.
-      if (e.detail === 0 && !it.charging) { it.charging = true; it.release = true; }
+      // One marked `ask` asks in words instead (a screen reader's double tap is a click too).
+      if (e.detail === 0 && !it.charging && n.dataset.hold !== "ask") { it.charging = true; it.release = true; }
       return;
     }
     it.flash = 1; dirty = 3;
@@ -1840,7 +1863,7 @@ void main(){
   // being typed in; anything else keeps the system's scrolling. Where no touch event comes, none of
   // it runs.
   const SLOP = 6;
-  const finger = { id: -1, x0: 0, y0: 0, x: 0, y: 0, target: null, box: null, axis: 0, taken: false, off: false, swallow: false, at: { x: 0, y: 0 }, pts: [] };
+  const finger = { id: -1, x0: 0, y0: 0, x: 0, y: 0, target: null, box: null, axis: 0, taken: false, off: false, swallow: false, at: { x: 0, y: 0 }, pts: [], index: 0, held: null };
   /** The finger's pointer cancelled, as the system cancels it when it scrolls: a press lets go (the
    * kit's, a hold's, a page's), its capture is released and it leaves every element it was over, up
    * to the document, whose pointerleave puts the kit's hover light out. */
@@ -1881,8 +1904,9 @@ void main(){
     return (s0 * (b1 * s4 - s3 * b2) - b0 * (s1 * s4 - s3 * s2) + s2 * (s1 * b2 - b1 * s2)) / det;
   }
   addEventListener("touchstart", (e) => {
-    const stopped = fling.on;
+    const stopped = fling.on || snap.on, still0 = snap.on ? snap.box : null;
     flingStop();
+    snapStop();
     // A second finger: a drag taken goes on with the first; one not taken yet is the system's (a pinch).
     if (finger.id !== -1 && e.touches.length > 1) { if (!finger.taken) finger.off = true; return; }
     finger.id = -1; finger.taken = false; finger.off = false; finger.box = null;
@@ -1894,6 +1918,7 @@ void main(){
     finger.pts.length = 0;
     finger.pts.push([e.timeStamp, p.clientX, p.clientY]);
     finger.swallow = stopped;
+    finger.held = still0;
     finger.off = tg && tg.nodeType === 1 && tg === document.activeElement && tg.matches("input, textarea, select, [contenteditable]:not([contenteditable=false])");
   }, { passive: true });
   addEventListener("touchmove", (e) => {
@@ -1912,6 +1937,9 @@ void main(){
       finger.box = box;
       finger.axis = Math.abs(dy) > Math.abs(dx) * 1.5 ? 1 : Math.abs(dx) > Math.abs(dy) * 1.5 ? 2 : 0;
       finger.at.x = box.scrollLeft; finger.at.y = box.scrollTop;
+      // From the child it stood at, or was on its way to: one swipe goes to the next at most.
+      finger.index = snaps(box) ? snapIndex(box, finger.held === box && snap.to !== null ? snap.to : box.scrollLeft) : 0;
+      finger.held = null;
       // The slop is spent, as the system's is: the box moves from here on, without a jump.
       finger.x = p.clientX; finger.y = p.clientY;
       fingerCancel();
@@ -1935,15 +1963,18 @@ void main(){
     // A finger held still 40 ms before it lifted had stopped: no fling (VelocityTracker's rule).
     if (lifted && finger.taken && box && box.isConnected && pts.length > 1 && e.timeStamp - pts[pts.length - 1][0] <= 40) {
       const vx = finger.axis === 1 ? 0 : -fingerSpeed(pts, 1), vy = finger.axis === 2 ? 0 : -fingerSpeed(pts, 2);
-      flingStart(box, finger.at, vx, vy, e.timeStamp);
-    }
+      if (snaps(box)) snapStart(box, finger.index, vx);
+      else flingStart(box, finger.at, vx, vy, e.timeStamp);
+    } else if (finger.taken && box && box.isConnected && snaps(box)) snapStart(box, finger.index, 0);
+    else if (!finger.taken && finger.held && finger.held.isConnected) snapStart(finger.held, null, 0);
+    finger.held = null;
     finger.id = -1; finger.taken = false; finger.box = null; finger.target = null;
     mutePtr = -1;
   }
   addEventListener("touchend", (e) => fingerUp(e, true), { passive: false });
   addEventListener("touchcancel", (e) => fingerUp(e, false), { passive: true });
   // A window gone behind draws no frames: its fling would leap to its end on the return.
-  document.addEventListener("visibilitychange", () => { if (document.hidden) flingStop(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { flingStop(); if (snap.on) { snapStop(); if (snap.box) snap.box.scrollLeft = snap.to; } } });
 
   // The fling: Android's OverScroller (its spline, friction 0.015, speeds 50 to 8000 a second), as
   // Chromium flings on Android, in CSS pixels, which are a WebView's dp. Each way on its own spline;
@@ -2013,6 +2044,55 @@ void main(){
     fling.ways = fling.ways.filter((w) => !w.done && Math.abs(at[w.key] - want[w.key]) < 0.5);
     if (fling.ways.length) fling.raf = requestAnimationFrame(flingStep);
     else flingStop();
+  }
+
+  // A box marked `data-snap` (the phone's deck of cards, the board's columns) comes to rest with one
+  // of its children in its middle: the next one the way it was flicked, else the nearest. CSS scroll
+  // snapping can't do it, since the system would then scroll the box and the light would trail it.
+  const snap = { on: false, box: null, raf: 0, t0: 0, from: 0, to: null, dur: 0, at: { x: 0, y: 0 } };
+  const snaps = (box) => box.hasAttribute("data-snap");
+  /** Where a snapping box stands with its child `i` in its middle. */
+  function snapAt(box, i) {
+    const n = box.children[i];
+    if (!n) return box.scrollLeft;
+    const b = box.getBoundingClientRect(), c = n.getBoundingClientRect();
+    return clamp(box.scrollLeft + c.left + c.width / 2 - b.left - box.clientLeft - box.clientWidth / 2, 0, Math.max(0, box.scrollWidth - box.clientWidth));
+  }
+  /** The child nearest the middle with the box at `left`. */
+  function snapIndex(box, left = box.scrollLeft) {
+    let best = 0, near = 1e9;
+    for (let i = 0; i < box.children.length; i++) { const d = Math.abs(snapAt(box, i) - left); if (d < near) { near = d; best = i; } }
+    return best;
+  }
+  function snapStart(box, start, vx) {
+    const last = box.children.length - 1;
+    if (last < 0) return;
+    let i = snapIndex(box);
+    // A flick goes on to the next one even when it let go short of the middle.
+    if (start !== null) { if (Math.abs(vx) > 220) i = vx > 0 ? start + 1 : start - 1; else i = clamp(i, start - 1, start + 1); }
+    snapTo(box, clamp(i, 0, last), Math.abs(vx));
+  }
+  /** Brings a snapping box to its child `i` (the pager's dots), quicker the faster the finger was. */
+  function snapTo(box, i, speed = 0) {
+    snapStop();
+    flingStop();
+    const to = snapAt(box, i), far = Math.abs(to - box.scrollLeft);
+    if (far < 0.5) return;
+    if (still || !gl || lost || !host) { box.scrollLeft = to; dirty = 3; kick(); return; }
+    snap.on = true; snap.box = box; snap.t0 = performance.now(); snap.from = box.scrollLeft; snap.to = to;
+    snap.dur = speed > 220 ? clamp((far / speed) * 2600, 220, 380) : 340;
+    snap.at.x = box.scrollLeft; snap.at.y = box.scrollTop;
+    snap.raf = requestAnimationFrame(snapStep);
+  }
+  function snapStop() { if (snap.raf) cancelAnimationFrame(snap.raf); snap.raf = 0; snap.on = false; }
+  function snapStep() {
+    snap.raf = 0;
+    const box = snap.box;
+    if (!snap.on || !box || !box.isConnected) { snapStop(); return; }
+    if (Math.abs(box.scrollLeft - Math.round(snap.at.x)) > 1) { snapStop(); return; }
+    const u = clamp((performance.now() - snap.t0) / snap.dur), want = snap.from + (snap.to - snap.from) * (1 - (1 - u) ** 3);
+    shift(box, snap.at, want - snap.at.x, 0);
+    if (u < 1) snap.raf = requestAnimationFrame(snapStep); else snapStop();
   }
 
   /* ---------- what moves without a word: animations ---------- */
@@ -2241,7 +2321,7 @@ void main(){
       }
       if (it.charging) {
         it.charge = Math.min(1, it.charge + dt / (it.release ? 0.14 : 0.45));
-        if (it.release && it.charge >= 1) {
+        if (it.charge >= 1) {
           it.charging = false; it.release = false; it.spent = 1;
           el.dispatchEvent(new CustomEvent("hfire", { bubbles: true }));
         }
@@ -2696,6 +2776,8 @@ void main(){
   }
 
   /** The box of the window the sheets need the road under (union of every sheet's, a margin round it). */
+  // Whether the small copy holds a road at all (a new size or context has none).
+  let under = false;
   function underBox() {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, any = false;
     for (const it of items) {
@@ -2840,8 +2922,8 @@ void main(){
     }
   }
   /** Before the road's pass: the page read, the road's small copy put aside, opaque sheets into the
-   * depth buffer. */
-  function before(sc, args) {
+   * depth buffer. `same`: the road is the frame before's, so its small copy still stands. */
+  function before(sc, args, same = false) {
     const t = performance.now();
     if (running && !lateFns.has(running)) lateFns.add(running);
     // Without the kit's light (?nogl, a holo that wouldn't build) the CSS glass's own frame
@@ -2856,8 +2938,9 @@ void main(){
     shot = null;
     occScene = null;
     if (lost || !holo) return;
-    if (holo.W !== Math.max(1, Math.round(sc.w * sc.scale)) || holo.H !== Math.max(1, Math.round(sc.h * sc.scale))) holo.size(sc.w, sc.h, sc.scale);
-    if (!lite) holo.under(sc, args, underBox());
+    if (holo.W !== Math.max(1, Math.round(sc.w * sc.scale)) || holo.H !== Math.max(1, Math.round(sc.h * sc.scale))) { holo.size(sc.w, sc.h, sc.scale); under = false; }
+    if (!lite && !(same && under)) holo.under(sc, args, underBox());
+    under = !lite;
     shot = build(dimNow());
     holo.send(shot);
     holo.occluded = false;
@@ -3162,7 +3245,7 @@ void main(){
   }
 
   const api = {
-    start, attach, detach, before, after, held, fade, setTheme, setStill, fold, comet, rescan, enter, reopen, shut, tone,
+    start, attach, detach, before, after, held, snapTo, snapIndex, fade, setTheme, setStill, fold, comet, rescan, enter, reopen, shut, tone,
     /** A page's own marks for one of its `data-h` elements, drawn right after that element's own, on
      * its sheet: fn({put, R, A, ent, slot, clip, time, still, born, ink, lock, tone, animate}). `put(type,
      * x, y, hw, hh, tone|rgb, alpha, p1, p2, p3, z, ck, pad, …)` places one mark in CSS pixels (its

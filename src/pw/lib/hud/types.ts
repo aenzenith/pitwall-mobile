@@ -57,7 +57,10 @@ export interface HudKit {
   detach(): void;
   /** Before and after each of the road's passes, on every page. `after` is true while the kit wants
    * more frames. */
-  before(scene: HudScene, frame: Frame | null): void;
+  before(scene: HudScene, frame: Frame | null, same?: boolean): void;
+  /** A `data-snap` box's child brought to its middle, and which one stands there (or would at `left`). */
+  snapTo(box: Element, index: number): void;
+  snapIndex(box: Element, left?: number): number;
   after(): boolean;
   /** A modal root is up: the road under it may hold still. */
   held(): boolean;
