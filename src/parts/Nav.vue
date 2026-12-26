@@ -2,11 +2,12 @@
 // The dock: five pages on one line at the screen's foot. Its line rises over Delta, which sits in the
 // middle; the light on it runs to the page's button, and each button moves in its own way at a tap.
 // Delta's is the radio's too: held, it listens on any page, and what was said goes to Delta.
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { DeltaMood } from "@pw/lib/assistant";
 import DeltaMark from "@pw/window/assistant/DeltaMark.vue";
 import { calm } from "../lib/comfort";
 import { deltaOn, held, mood, radio } from "../lib/delta";
+import { move, type Moved } from "../lib/dockmotion";
 import { t } from "../lib/i18n";
 import { canManage, type Root } from "../lib/store";
 import { sliding } from "../lib/tabs";
@@ -106,24 +107,24 @@ onMounted(() => {
 
 /* ---------- each button's own motion ---------- */
 /** The buttons in their motion, each to its own end: another tap cuts none of them short. */
-const plays = reactive(new Set<Root>());
+const moving = new Map<Root, () => void>();
 const face = ref<DeltaMood | null>(null);
-const playing: number[] = [];
+let smile = 0;
 function tapped(to: Root): void {
   play(to);
   emit("go", to);
 }
 function play(to: Root): void {
-  if (calm.value || plays.has(to)) return;
-  plays.add(to);
+  if (calm.value || moving.has(to)) return;
   if (to === "delta") {
     if (mood.value === "idle") face.value = "told";
+    window.clearTimeout(smile);
+    smile = window.setTimeout(() => (face.value = null), 1000);
     runLap(true);
+    return;
   }
-  playing.push(window.setTimeout(() => {
-    plays.delete(to);
-    if (to === "delta") face.value = null;
-  }, 1100));
+  const icon = dock.value?.querySelector(`[data-root=${to}] > svg`);
+  if (icon) moving.set(to, move(icon, to as Moved, () => moving.delete(to)));
 }
 
 /** The light that runs over Delta's rise: laps while Delta thinks, one at a tap; a lap under way
@@ -201,7 +202,8 @@ onBeforeUnmount(() => {
   sized?.disconnect();
   cancelAnimationFrame(run);
   cancelAnimationFrame(lapping);
-  playing.forEach((timer) => window.clearTimeout(timer));
+  window.clearTimeout(smile);
+  moving.forEach((stop) => stop());
   window.clearTimeout(arm);
   // The dock went from under the finger (another page, the keyboard): what was said so far goes.
   if (held.value) radio.value?.letGo();
@@ -212,17 +214,17 @@ onBeforeUnmount(() => {
 <template>
   <nav ref="dock" class="nav" data-h="pane" data-cut="22 22 0 0" data-edge="trl" :aria-label="t('night.pages')" :data-mood="mood">
     <svg class="dln" aria-hidden="true"><path class="gl" :d="ground" /><path class="ln" :d="line" /></svg>
-    <button type="button" data-root="home" :class="{ on: on === 'home', play: plays.has('home') }" :aria-current="on === 'home' ? 'page' : undefined" @click="tapped('home')">
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g><path pathLength="100" d="M4.2 16.5a8.5 8.5 0 1 1 15.6 0" /><path d="m12 14 3.6-4.6" /><circle cx="12" cy="14.6" r="1.4" fill="currentColor" stroke="none" /></g></svg><span>{{ t("nav.home") }}</span>
+    <button type="button" data-root="home" :class="{ on: on === 'home' }" :aria-current="on === 'home' ? 'page' : undefined" @click="tapped('home')">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g><path d="M4.2 16.5a8.5 8.5 0 1 1 15.6 0" /><path d="m12 14 3.6-4.6" /><circle cx="12" cy="14.6" r="1.4" fill="currentColor" stroke="none" /></g></svg><span>{{ t("nav.home") }}</span>
     </button>
-    <button type="button" data-root="projects" :class="{ on: on === 'projects', play: plays.has('projects') }" :aria-current="on === 'projects' ? 'page' : undefined" @click="tapped('projects')">
+    <button type="button" data-root="projects" :class="{ on: on === 'projects' }" :aria-current="on === 'projects' ? 'page' : undefined" @click="tapped('projects')">
       <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g><rect x="4" y="4" width="16" height="7" rx="2" /><rect x="4" y="13" width="16" height="7" rx="2" /><path d="M8 7.5h.01" /><path d="M8 16.5h.01" /></g></svg><span>{{ t("nav.projects") }}</span>
     </button>
     <button
       type="button"
       data-root="delta"
       class="dseat"
-      :class="{ on: on === 'delta', play: plays.has('delta'), arming, live: talking }"
+      :class="{ on: on === 'delta', arming, live: talking }"
       :aria-current="on === 'delta' ? 'page' : undefined"
       :aria-label="hears() ? t('night.deltaHold') : t('nav.delta')"
       @pointerdown="press"
@@ -245,11 +247,11 @@ onBeforeUnmount(() => {
       </svg>
       <DeltaMark data-hinert :size="54" thin :state="held ? 'told' : (face ?? mood)" /><span>{{ t("nav.delta") }}</span>
     </button>
-    <button type="button" data-root="board" :class="{ on: on === 'board', play: plays.has('board') }" :aria-current="on === 'board' ? 'page' : undefined" @click="tapped('board')">
+    <button type="button" data-root="board" :class="{ on: on === 'board' }" :aria-current="on === 'board' ? 'page' : undefined" @click="tapped('board')">
       <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g><rect x="4" y="4" width="4.5" height="15" rx="1.2" /><rect x="9.75" y="4" width="4.5" height="9.5" rx="1.2" /><rect x="15.5" y="4" width="4.5" height="12" rx="1.2" /></g></svg><span>{{ t("nav.board") }}</span>
     </button>
-    <button type="button" data-root="terminal" :class="{ on: on === 'terminal', play: plays.has('terminal') }" :aria-current="on === 'terminal' ? 'page' : undefined" @click="tapped('terminal')">
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g><path d="m5 7 5 5-5 5" /><path pathLength="100" d="M13 18h6" /></g></svg><span>{{ t("nav.terminal") }}</span>
+    <button type="button" data-root="terminal" :class="{ on: on === 'terminal' }" :aria-current="on === 'terminal' ? 'page' : undefined" @click="tapped('terminal')">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g><path d="m5 7 5 5-5 5" /><path d="M13 18h6" /></g></svg><span>{{ t("nav.terminal") }}</span>
     </button>
     <svg class="dl8" :class="{ am: on === 'delta' }" aria-hidden="true">
       <defs><linearGradient id="dk-page" gradientUnits="userSpaceOnUse" ref="pageLight" x1="0" y1="0" x2="1" y2="0"><stop v-for="[o, a] in PAGE" :key="o" :offset="o" :stop-opacity="a" /></linearGradient></defs>
@@ -260,18 +262,17 @@ onBeforeUnmount(() => {
 
 <style>
 .nav { flex: none; margin: 0 -8px calc(-1 * var(--safe-b)); display: flex; height: auto; padding: 5px 20px calc(12px + var(--safe-b)); position: relative; z-index: 3; }
-.nav > button { display: flex; align-items: center; border: 0; background: none; font-family: inherit; color: var(--ink); opacity: .66; transition: opacity .35s ease, color .35s ease; }
-.nav > button.on { opacity: 1; color: var(--strong); }
+.nav > button { display: flex; align-items: center; border: 0; background: none; font-family: inherit; color: color-mix(in srgb, var(--ink) var(--unlit, 66%), var(--pk)); transition: color .35s ease; }
+.nav > button.on { color: var(--strong); }
 .nav > button:focus-visible { outline: 2px solid var(--strong); outline-offset: -4px; }
-html[data-theme=light] .nav > button { opacity: .78; }
-html[data-theme=light] .nav > button.on { opacity: 1; }
+html[data-theme=light] .nav { --unlit: 78%; }
 .nav > button { flex: 1 1 0; min-width: 0; height: auto; min-height: 60px; flex-direction: column; justify-content: center; gap: 4px; font-size: min(.82em, 12.4px); padding: 0; touch-action: none; }
 .nav > button { gap: 3px; min-height: 62px; }
 .nav > button > svg { flex: none; margin: 0; }
 .nav .dmark { width: 50px !important; height: 50px !important; margin: 0 !important; position: relative; top: 3px; }
 .nav { --pk: #0f1116; --sc: #94a5cb; --fd: #05070b; }
 html[data-theme=light] .nav { --pk: #f8f9fd; --sc: #878e9b; --fd: #cfd0d5; }
-.nav > button.dseat { flex: 1.1 1 0; opacity: 1; position: relative; }
+.nav > button.dseat { flex: 1.1 1 0; position: relative; }
 .nav > .dseat > span { color: var(--strong); }
 .nav .dmark { width: 54px !important; height: 54px !important; margin: -19px 0 -5px !important; position: relative; }
 .nav > .dseat > .seat { position: absolute; left: 50%; top: -29px; width: 88px; height: 84px; margin: 0 0 0 -44px; overflow: visible; pointer-events: none; }
@@ -294,76 +295,9 @@ html[data-theme=light] #dk-core stop { stop-color: #8a3a10; }
 @keyframes seatp {
   50% { opacity: .45; }
 }
-/* Each motion begins and ends at the icon as it rests: it draws in softly, then plays. */
-.nav .play g > * { animation-duration: .9s; animation-fill-mode: both; animation-timing-function: ease-in-out; }
-.nav [data-root=home].play path:nth-child(1) { stroke-dasharray: 100 200; animation-name: n-arc; }
-.nav [data-root=home].play path:nth-child(2) { transform-origin: 12px 14.6px; animation-name: n-needle; animation-duration: 1.05s; }
-@keyframes n-arc {
-  0% { stroke-dashoffset: 0; }
-  32% { stroke-dashoffset: 72; animation-timing-function: cubic-bezier(.35, 0, .2, 1); }
-  100% { stroke-dashoffset: 0; }
-}
-@keyframes n-needle {
-  0% { transform: none; }
-  30% { transform: rotate(-104deg); }
-  62% { transform: rotate(22deg); }
-  80% { transform: rotate(-7deg); }
-  100% { transform: none; }
-}
-.nav [data-root=projects].play g > :is(:nth-child(1), :nth-child(3)) { animation-name: n-top; }
-.nav [data-root=projects].play g > :is(:nth-child(2), :nth-child(4)) { animation-name: n-low; }
-.nav [data-root=projects].play g > :nth-child(3) { animation: n-top .9s ease-in-out both, n-led .9s .05s ease-in-out; }
-.nav [data-root=projects].play g > :nth-child(4) { animation: n-low .9s ease-in-out both, n-led .9s .15s ease-in-out; }
-@keyframes n-top {
-  0%, 100% { transform: none; }
-  36% { transform: translateY(-2.2px); }
-  72% { transform: translateY(.5px); }
-}
-@keyframes n-low {
-  0%, 100% { transform: none; }
-  36% { transform: translateY(2.2px); }
-  72% { transform: translateY(-.5px); }
-}
-@keyframes n-led {
-  28%, 64% { stroke: #3ddc84; stroke-width: 3.6; }
-  46% { stroke: #3ddc84; stroke-width: 1.6; }
-}
-.nav [data-root=board].play rect:nth-child(1) { animation-name: n-c1; }
-.nav [data-root=board].play rect:nth-child(2) { animation-name: n-c2; animation-delay: .06s; }
-.nav [data-root=board].play rect:nth-child(3) { animation-name: n-c3; animation-delay: .12s; }
-@keyframes n-c1 {
-  0%, 100% { height: 15px; }
-  34% { height: 6px; }
-  72% { height: 16.2px; }
-}
-@keyframes n-c2 {
-  0%, 100% { height: 9.5px; }
-  34% { height: 4.5px; }
-  72% { height: 10.8px; }
-}
-@keyframes n-c3 {
-  0%, 100% { height: 12px; }
-  34% { height: 5px; }
-  72% { height: 13.2px; }
-}
-.nav [data-root=terminal].play path:nth-child(1) { animation-name: n-chev; }
-.nav [data-root=terminal].play path:nth-child(2) { stroke-dasharray: 100 200; animation-name: n-type; }
-@keyframes n-chev {
-  0%, 100% { transform: none; }
-  30% { transform: translateX(-2.6px); }
-  62% { transform: translateX(1.6px); }
-}
-@keyframes n-type {
-  0%, 100% { stroke-dashoffset: 0; opacity: 1; }
-  28% { stroke-dashoffset: 100; opacity: 1; }
-  29%, 36% { stroke-dashoffset: 100; opacity: 0; }
-  37% { stroke-dashoffset: 99; opacity: 1; }
-  66% { stroke-dashoffset: 0; opacity: 1; }
-  82% { opacity: .35; }
-}
-html.calm .nav :is(.play *, .hot, .arm) { animation: none !important; }
+html.calm .nav :is(.hot, .arm) { animation: none !important; }
 @media(prefers-reduced-motion:reduce) {
-  .nav :is(.play *, .hot, .arm) { animation: none !important; }
+  .nav :is(.hot, .arm) { animation: none !important; }
 }
 /* What scrolls on under the dock fades out before its line: no box stands against it. */
 .nav::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 30px; pointer-events: none; background: linear-gradient(to top, var(--fd), color-mix(in srgb, var(--fd) 86%, transparent) 38%, transparent); }
