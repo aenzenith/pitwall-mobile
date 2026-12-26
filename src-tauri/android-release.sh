@@ -9,6 +9,10 @@
 set -eu
 cd "$(dirname "$0")"
 [ -f ../dist/index.html ] || { echo "No ../dist: run npx vite build in the project first." >&2; exit 1; }
+# One older than its sources is another version's page: 1.7.2 went out with 1.7.1's dock that way.
+if [ -n "$(find ../src ../public ../index.html ../package.json ../vite.config.ts -newer ../dist/index.html -type f 2>/dev/null | head -1)" ]; then
+  echo "../dist is older than the page's sources: run npx vite build in the project first." >&2; exit 1
+fi
 # A page built with a test manifest (`VITE_PW_UPDATE_TEST`, src/lib/update.ts) asks GitHub nothing:
 # only a test build, one numbered by PW_VERSION, may carry it.
 if [ -z "${PW_VERSION:-}" ] && grep -rqsE 'apk\\?"[[:space:]]*:[[:space:]]*\\?"Pitwall-' ../dist/assets; then
