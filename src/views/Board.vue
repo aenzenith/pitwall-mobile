@@ -74,7 +74,7 @@ const sub = computed(() => {
   return said.charAt(0).toLocaleUpperCase(lang.value) + said.slice(1);
 });
 
-/* ---------- the columns, side by side ---------- */
+/* ---------- the columns, side by side: only the buttons at the foot go through them ---------- */
 const cols = ref<HTMLElement | null>(null);
 const seg = ref<HTMLElement | null>(null);
 function follow(): void {
@@ -149,7 +149,7 @@ async function finish(c: CardRow): Promise<void> {
     <div class="grow"><h1 class="ttl">{{ t("board.title") }}</h1><p class="sub">{{ sub }}</p></div>
     <button type="button" class="pick" data-h="btn" data-cut="6" @click="pickProject = true"><span>{{ current?.name ?? "—" }}</span><Icon name="chevron-down" :size="17" /></button>
   </header>
-  <div ref="cols" class="cols" data-snap @scroll.passive="follow">
+  <div ref="cols" class="cols" @scroll.passive="follow">
     <section v-for="each in lists" :key="each.column" class="bcol" :aria-label="t(`board.col.${each.column}`)" :inert="each.column !== col">
       <button v-if="state === 'failed'" type="button" class="big wide" data-h="btn" data-cut="6" @click="again">{{ t("term.retry") }}</button>
       <p v-else-if="!each.cards.length" class="p none">{{ t(state === "read" || (view && !key) ? "board.empty" : "common.loading") }}</p>

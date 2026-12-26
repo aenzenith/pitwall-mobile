@@ -11,7 +11,7 @@ body { font: calc(var(--fs) * 14px)/1.45 "Geist Variable", -apple-system, sans-s
 .ph { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
 /* A page over the road; the dock stands under it. */
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
-/* The dock's pages side by side. A row of a page's own (the deck, the board's columns) hands the finger
+/* The dock's pages side by side. A row of a page's own (the deck) hands the finger
    on to them at its end, so nothing keeps it (`overscroll-behavior`) but the outermost. */
 .tabs { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
@@ -325,8 +325,8 @@ html[data-theme="light"] .rw .gt.lap { color: #d6deff; }
 .ph .pick { max-width: 48%; flex: none; }
 .pick > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick svg { flex: none; }
-.cols { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; position: relative; }
-.cols::-webkit-scrollbar { display: none; }
+/* The board's columns: a swipe over them is the pages'. */
+.cols { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
 .bcol { flex: 0 0 100%; box-sizing: border-box; min-width: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; padding: 4px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
 .bcol::-webkit-scrollbar { display: none; }
 .kc { padding: 13px 15px 12px; display: flex; flex-direction: column; gap: 8px; flex: none; transition: opacity 0.22s; }

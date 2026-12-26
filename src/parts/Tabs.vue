@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The dock's pages, side by side: a swipe goes to the next one and the page follows the finger. The
-// box is one the kit snaps (`data-snap`), so a page's own row (the deck, the board's columns) takes
+// box is one the kit snaps (`data-snap`), so a page's own row (the deck) takes
 // the finger first and hands it on at its end. Only the page looked at is there; the one a swipe
 // goes toward comes with the swipe and leaves once the box stands. A tap on the dock shows its page
 // at once, as before.
