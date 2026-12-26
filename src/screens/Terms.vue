@@ -216,7 +216,7 @@ const OTHER = [
     <div class="body" style="padding:0 10px 12px;gap:8px">
       <div class="scr term" data-h="screen" style="flex:1"><div v-for="(l, i) in DIALOG" :key="i"><span v-for="(g, j) in l" :key="j" :class="g[0]">{{ g[1] }}</span>&#8203;</div><span class="hbar"></span></div>
       <section data-h="card" data-tone="claude" data-cut="6" class="pad col" style="gap:8px">
-        <div style="display:flex;align-items:center;gap:9px"><AgentMark agent="claude" :size="15" /><span class="strong-t" style="font-weight:600;flex:1">İzin istiyor · <span lang="en">Bash</span></span><span class="lease mono" style="height:auto;padding:0;font-size:12px;color:var(--faint)">Yazma açık · 3:12</span></div>
+        <div style="display:flex;align-items:center;gap:9px"><AgentMark agent="claude" :size="15" /><span class="strong-t" style="font-weight:600;flex:1">İzin istiyor · <span lang="en">Bash</span></span></div>
         <p class="p s" style="color:var(--ink)">Diyalog açıkken bu sekmeye tuş yazılmaz. Cevabı kartından verirsin; "Bir daha sorma" yalnız Mac'tedir.</p>
         <button type="button" class="big wide" data-h="btn" data-primary data-tone="claude" data-cut="6">İzin kartını aç</button>
       </section>
@@ -229,7 +229,6 @@ const OTHER = [
       <button type="button" data-h="btn" data-quiet data-cut="4" style="width:40px;height:40px" aria-label="Sekme"><Icon name="more" :size="20" /></button>
     </Back>
     <div class="body" style="padding:0 10px 6px;gap:6px">
-      <div class="lease" data-h="card" data-tone="run" data-cut="5"><span data-h="dot" data-tone="run" data-pulse></span><span style="flex:1;color:var(--ink)">Yazma açık</span><span class="mono">4:52</span><button type="button" data-h="btn" data-quiet data-cut="4" style="height:30px">Bitir</button></div>
       <div class="scr term" data-h="screen" style="flex:1"><div v-for="(l, i) in SHELL" :key="i"><span v-for="(g, j) in l" :key="j" :class="g[0]">{{ g[1] }}</span>&#8203;</div></div>
       <div style="display:flex;gap:6px">
         <label data-h="field" class="fld" data-cut="5" style="flex:1;height:42px!important"><span class="tg mono" style="color:#73c991">$</span><input class="mono" style="font-size:13px!important" value="php artisan route:list --path=fatura" /></label>
@@ -259,7 +258,6 @@ const OTHER = [
       <button type="button" data-h="btn" data-quiet data-cut="4" style="width:36px;height:36px" aria-label="Geri"><Icon name="back" :size="18" /></button>
       <span class="strong-t" style="font-weight:600;font-size:15px">KDV düzeltmesi</span><span class="hint" style="font-size:12.5px">kuzey-api · Claude · Mac'in boyutu 120 × 36</span>
       <span class="sp"></span>
-      <div class="lease" data-h="card" data-tone="run" data-cut="5" style="height:34px"><span data-h="dot" data-tone="run" data-pulse></span><span style="color:var(--ink)">Yazma açık</span><span class="mono">3:40</span><button type="button" data-h="btn" data-quiet data-cut="4" style="height:26px">Bitir</button></div>
     </div>
     <div class="body" style="padding:0 12px 10px;gap:6px">
       <div class="scr term" data-h="screen" style="flex:1;font-size:11.4px"><div v-for="(l, i) in LAND" :key="i"><span v-for="(g, j) in l" :key="j" :class="g[0]">{{ g[1] }}</span>&#8203;</div></div>
@@ -285,7 +283,6 @@ const OTHER = [
         <p style="margin:0">Yeni testte üç durum var; fatura testlerinin hepsi geçti.</p>
       </div>
       <div class="sp"></div>
-      <div class="lease" data-h="card" data-tone="run" data-cut="5"><span data-h="dot" data-tone="run" data-pulse></span><span style="flex:1;color:var(--ink)">Yazma açık</span><span class="mono">4:31</span><button type="button" data-h="btn" data-quiet data-cut="4" style="height:30px">Bitir</button></div>
       <label data-h="field" class="fld area" data-cut="5" style="min-height:70px"><textarea style="height:50px">Sütun başlığı "KDV %" olsun, mobilde gizlensin.</textarea></label>
       <div class="row2" style="margin-bottom:12px">
         <button type="button" class="big" data-h="btn" data-cut="6" style="flex:none;width:52px;padding:0!important" aria-label="Sesle yaz"><ChatIcon name="mic" :size="18" /></button>

@@ -225,9 +225,11 @@ const lineShown = computed(() => !!phase.value || counts.value.tasks + counts.va
 /* ---------- writing ---------- */
 
 const grant = useGrant(() => ({ id, name: props.tab.name, projectName: props.tab.projectName }));
+// The tab's menu, over this page, ends it.
+defineExpose({ writer: { grant } });
 const text = useDraft(`chat:${props.tab.project}:${id}`);
 const sending = ref(false);
-// The composer's mic: what is said goes into the box, never sent by itself; the take goes with the lease.
+// The composer's mic: what is said goes into the box, never sent by itself; the take goes with the grant.
 const voice = useVoice({
   project: () => props.tab.project,
   put: (said) => {
@@ -335,7 +337,6 @@ async function stop(): Promise<void> {
 
     <template v-if="ended"></template>
     <template v-else-if="grant.on.value">
-      <div class="lease" data-h="card" data-tone="run" data-cut="5" style="flex:none"><span data-h="dot" data-tone="run" data-pulse></span><span style="flex:1;color:var(--ink)">{{ t("term.lease") }}</span><span class="mono">{{ grant.left.value }}</span><button type="button" data-h="btn" data-quiet data-cut="4" style="height:30px" @click="grant.end()">{{ t("term.end") }}</button></div>
       <label data-h="field" class="fld area" data-cut="5" style="min-height:70px;flex:none"><textarea v-model="text" :placeholder="t('term.chat.ph')" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="false" style="height:50px" @input="grant.touch()"></textarea></label>
       <VoiceTake v-if="voice.on.value" :voice="voice" :tone="tone" />
       <div class="row2" style="margin-bottom:12px;flex:none">

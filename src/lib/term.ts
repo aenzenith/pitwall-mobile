@@ -1,5 +1,5 @@
 // What the terminal views share: what is read off the xterm that shows a tab (made in `xterm.ts`), the
-// phone's own size, the write grant (its lease and its end), the keys of the extra rows and the
+// phone's own size, the write grant (its time and its end), the keys of the extra rows and the
 // chat's frames made into rows.
 
 import { computed, onUnmounted, reactive, ref, watch } from "vue";
@@ -65,9 +65,9 @@ export const atWork = (tab: TabRow | null | undefined) => asks(tab) || tab?.stat
 type Grant = { idle: number | null; max: number | null };
 
 /**
- * The write grant of one tab: asked with the biometric prompt, counted down on the lease strip
+ * The write grant of one tab: asked with the biometric prompt, its time left said in the tab's menu
  * (the sooner of its idle end, reset by each key, and its total end), closed by the Mac's
- * `grant-end` or by the user's Bitir.
+ * `grant-end` or by the user's word in that menu.
  */
 export function useGrant(tab: () => { id: number; name: string; projectName: string }) {
   const on = ref(false);
@@ -114,7 +114,7 @@ export function useGrant(tab: () => { id: number; name: string; projectName: str
     return true;
   }
 
-  /** The user's Bitir. */
+  /** The user's word in the tab's menu. */
   async function end(): Promise<void> {
     if (!on.value) return;
     on.value = false;
@@ -157,7 +157,8 @@ export function useGrant(tab: () => { id: number; name: string; projectName: str
     if (on.value) void tell("tab.write", { tab: tab().id, on: false });
   });
 
-  return { on, left, remaining, busy, open, end, touch };
+  const limited = computed(() => remaining.value !== null);
+  return { on, left, limited, remaining, busy, open, end, touch };
 }
 
 /* ---------- keys ---------- */
