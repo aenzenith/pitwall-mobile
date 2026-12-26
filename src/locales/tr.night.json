@@ -94,5 +94,6 @@
   "night.leftHand": "Sol elle kullanım",
   "night.leftHint": "Ana düğmeler sol başparmağın altına gelir.",
   "night.tap": "İzni dokunarak ver",
-  "night.tapHint": "Basılı tutmak yerine dokunursun, Pitwall önce emin misin diye sorar."
+  "night.tapHint": "Basılı tutmak yerine dokunursun, Pitwall önce emin misin diye sorar.",
+  "night.down": "Düştü"
 }

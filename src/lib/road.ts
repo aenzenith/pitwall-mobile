@@ -75,15 +75,20 @@ export function feed(next: { lanes: Lane[]; lights: Light[]; refills: Coming[]; 
 
 /* ---------- how it is looked at ---------- */
 
-/** The camera: the horizon at `horizon` of the screen's height, now at `near`, the whole road
- * `width` screens wide there, `side` its place across; `light` how much of it shows (the rest is dim),
- * and `foot` how far down it does: words are read on what is under that. */
-export type View = { horizon: number; near: number; width: number; light: number; side: number; foot: number };
+/** The camera: the horizon at `horizon` of the screen's height, now at `near`, `wide` of the road's
+ * own units across the screen there, `side` its place across; `light` how much of it shows (the rest
+ * is dim), and `foot` how far down it does: words are read on what is under that. */
+export type View = { horizon: number; near: number; wide: number; light: number; side: number; foot: number };
 /** Under a page that isn't the Overview: far, dim and still. */
-const BEHIND: View = { horizon: 0.3, near: 0.8, width: 1.7, light: 0.2, side: 0, foot: 1 };
+const BEHIND: View = { horizon: 0.3, near: 0.8, wide: 6.4, light: 0.2, side: 0, foot: 1 };
 const cam: View = { ...BEHIND };
 let want: View = { ...BEHIND };
 let focus: string | null = null;
+/** The whole road fills this share of the screen, however many lanes it has: none is cut off. */
+let fit: number | null = null;
+/** The lane the camera leans to, or two of them and how far it is between; `pull`: how much of the way. */
+export type Toward = { from: string; to: string; at: number; pull: number };
+let toward: Toward | null = null;
 /** The road moves: the Overview, and a project's own lane. */
 let shown = false;
 let still = false;
@@ -91,14 +96,32 @@ let still = false;
 let order: string[] = [];
 let pos = 0;
 
-/** Looks at the road as the page on top asks; `focus` is the lane a project's page stands on, and
- * `moves` whether the road flows there. */
-export function look(view: Partial<View>, options: { focus?: string | null; moves?: boolean } = {}): void {
+/** Looks at the road as the page on top asks; `focus` is the lane a project's page stands on,
+ * `moves` whether the road flows there, `fit` and `toward` where the lanes themselves say how wide it
+ * is and where the camera leans. */
+export function look(view: Partial<View>, options: { focus?: string | null; moves?: boolean; fit?: number; toward?: Toward | null } = {}): void {
   want = { ...BEHIND, ...view };
   focus = options.focus ?? null;
+  fit = options.fit ?? null;
+  toward = options.toward ?? null;
+  follow();
   shown = options.moves ?? false;
   if (!settledOnce) Object.assign(cam, want);
   wake();
+}
+/** The lanes as they will stand: the camera goes there while they are still on their way. */
+function follow(): void {
+  if (!made.lanes.length) return;
+  if (fit !== null) want.wide = (laneSpan(made, made.lanes.length - 1, true)[1] - laneSpan(made, 0, true)[0]) / fit;
+  if (toward) {
+    const mid = (key: string): number => {
+      const lane = laneOf(key);
+      const span = laneSpan(made, lane, true);
+      return lane < 0 ? 0 : (span[0] + span[1]) / 2;
+    };
+    const a = mid(toward.from);
+    want.side = (a + (mid(toward.to) - a) * toward.at) * toward.pull;
+  }
 }
 /** Under a page the road is only the ground. */
 export const behind = (): void => look(BEHIND);
@@ -142,10 +165,11 @@ export const chosenAt = (id: string): number => chosen.get(id) ?? 0;
 /** The top of a refill's arch, and of the next lap's gate. */
 export const archAt = (at: number): [number, number] | null => spot(0, 2.6, zOf(looked(), minutes(at)));
 export const gateAt = (): [number, number] | null => (gate && made.lanes[gate.lane] ? spot(laneX(made, gate.lane), 1.05, zOf(looked(), minutes(gate.at))) : null);
-/** A lane's place across the road, -1 to 1, for the camera to lean to. */
-export const across = (lane: number): number => (made.lanes.length ? ((lane + 0.5) / made.lanes.length - 0.5) * 2 : 0);
-/** Half the road, in its own units. */
-export const HALF = 4.65;
+/** The middle of a lane at now. */
+export const laneAt = (key: string, up = 0.62): [number, number] | null => {
+  const lane = laneOf(key);
+  return lane < 0 ? null : spot(laneX(made, lane), up, 0);
+};
 
 /* ---------- drawing ---------- */
 
@@ -338,12 +362,14 @@ const laneOf = (key: string | null): number => (key === null ? -1 : made.lanes.f
 function aim(scene: Scene, down: number): void {
   const pitch = Math.atan((1 - 2 * cam.horizon) * TAN);
   const under = Math.max(0.02, pitch - Math.atan((1 - 2 * cam.near) * TAN));
-  const depth = ((ground.right - ground.left) * scene.h) / (2 * TAN * cam.width * scene.w);
+  const depth = (cam.wide * scene.h) / (2 * TAN * scene.w);
+  // A finger leans a narrow road less: its outer lanes stay on the screen.
+  const sway = Math.min(1, cam.wide / 9);
   const slope = depth / Math.cos(pitch - under);
   const up = slope * Math.sin(under);
   const back = slope * Math.cos(under);
   const far = pitch > 0.03 ? Math.min(60, up / Math.tan(pitch)) : 60;
-  scene.camera([cam.side + lean.x * 0.7, up - lean.y * 0.3 + 12.3 * (1 - down), back + 30 * (1 - down)], [cam.side + lean.x * 0.55, up - Math.tan(pitch) * far, back - far]);
+  scene.camera([cam.side + lean.x * 0.7 * sway, up - lean.y * 0.3 * sway + 12.3 * (1 - down), back + 30 * (1 - down)], [cam.side + lean.x * 0.55 * sway, up - Math.tan(pitch) * far, back - far]);
 }
 
 /** The chosen light stands taller than the others: its card is the one below. */
@@ -434,6 +460,7 @@ function frame(stamp: number): void {
   }
   flow.at += flow.v * going * dt;
 
+  follow();
   let turning = changed;
   for (const key of Object.keys(want) as (keyof View)[]) {
     const way = want[key] - cam[key];

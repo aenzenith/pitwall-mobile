@@ -96,7 +96,7 @@ const shows = computed(() => (!ready.value ? "" : !paired.value ? "onboard" : up
 watch(
   shows,
   (key) => {
-    if (key.startsWith("state:") || key === "onboard") look({ horizon: 0.3, near: 1.2, width: 2.2, light: 0.4, side: 0 });
+    if (key.startsWith("state:") || key === "onboard") look({ horizon: 0.3, near: 1.2, wide: 4.9, light: 0.4, side: 0 });
     else if (key !== "home" && !key.startsWith("project:")) behind();
     if (key.startsWith("tab:")) return;
     void nextTick(() => {

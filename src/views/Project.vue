@@ -6,7 +6,7 @@ import Back from "../parts/Back.vue";
 import Confirm from "../parts/Confirm.vue";
 import { ago } from "../lib/format";
 import { laneOf, standing } from "../lib/night";
-import { across, HALF, look } from "../lib/road";
+import { look } from "../lib/road";
 import { agentOf } from "../lib/term";
 import { t } from "../lib/i18n";
 import { boardProject, canManage, go, goRoot, now, project, sign, view } from "../lib/store";
@@ -39,7 +39,7 @@ watch(
   [() => laneOf(props.keyName), top, down],
   ([lane, card, scrolled]) => {
     const near = Math.max(0.2, (card - 22) / window.innerHeight);
-    look({ horizon: near - 0.13, near, width: 2.7, side: lane < 0 ? 0 : across(lane) * HALF, light: Math.max(0.2, 1 - scrolled / 220), foot: near + 160 / window.innerHeight }, { focus: lane < 0 ? null : props.keyName, moves: true });
+    look({ horizon: near - 0.13, near, wide: 4, light: Math.max(0.2, 1 - scrolled / 220), foot: near + 160 / window.innerHeight }, { focus: lane < 0 ? null : props.keyName, moves: true, toward: { from: props.keyName, to: props.keyName, at: 0, pull: 1 } });
   },
   { immediate: true },
 );

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // The Overview: the night road with what waits and what works on it, and over its foot the deck of
 // what waits on the user. Below, a scroll away, the instruments and the agents on their way.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import Icon from "@pw/components/Icon.vue";
 import AgentMark from "@pw/components/AgentMark.vue";
 import Deck from "../parts/Deck.vue";
 import RoadWords from "../parts/RoadWords.vue";
 import { agentName, clock, count, percent, span, when } from "../lib/format";
 import { t } from "../lib/i18n";
-import { laneOf, nextLap, reds, refills, waiting } from "../lib/night";
-import { across, HALF, look, stir } from "../lib/road";
+import { nextLap, reds, refills, waiting } from "../lib/night";
+import { look, stir, type Toward } from "../lib/road";
 import { ask, go, goRoot, now, view } from "../lib/store";
 import { canvases, openCanvases, pastCanvases } from "../lib/canvas";
 import type { FuelRow, SessionRow } from "../lib/types";
@@ -110,22 +110,19 @@ function aim(): void {
   words.value = down >= 110 ? 0 : Math.round(Math.max(0, 1 - down / 120) * 50) / 50;
   const rail = el.querySelector<HTMLElement>(".deck");
   let top = box.calm;
-  let side = 0;
+  let toward: Toward | null = null;
   if (rail && box.tops.length) {
     const mid = rail.scrollLeft + rail.clientWidth / 2;
     let i = 0;
     while (i < box.middles.length - 2 && mid > box.middles[i + 1]) i++;
     const f = box.middles.length < 2 ? 0 : Math.max(0, Math.min(1, (mid - box.middles[i]) / (box.middles[i + 1] - box.middles[i])));
     const mix = (a: number, b: number): number => a + (b - a) * f;
-    const lane = (k: number): number => {
-      const at = laneOf(waiting.value[Math.min(k, waiting.value.length - 1)]?.project ?? "");
-      return at < 0 ? 0 : across(at) * HALF;
-    };
+    const lane = (k: number): string => waiting.value[Math.min(k, waiting.value.length - 1)]?.project ?? "";
     top = mix(box.tops[i], box.tops[i + 1] ?? box.tops[i]);
-    side = mix(lane(i), lane(i + 1)) * 0.2;
+    toward = { from: lane(i), to: lane(i + 1), at: f, pull: 0.08 };
   }
-  const near = Math.max(0.34, (top - 34) / box.h);
-  look({ near, horizon: Math.min(near - 0.15, box.head / box.h + 0.025), width: 1.2, side, light: Math.max(0.12, 1 - down / 330) }, { moves: down < 340 });
+  const near = Math.max(0.27, (top - 34) / box.h);
+  look({ near, horizon: Math.min(near - 0.15, box.head / box.h + 0.025), light: Math.max(0.12, 1 - down / 330) }, { moves: down < 340, fit: 0.9, toward });
 }
 function scrolled(): void {
   aim();
@@ -139,6 +136,8 @@ onMounted(() => {
   void nextTick(measure);
 });
 onBeforeUnmount(() => sized?.disconnect());
+// The deck gives way to the calm word and back in the same room: no size says so.
+watch([() => waiting.value.length > 0, () => !!v.value], () => nextTick(measure));
 /** The deck moved, or a card came, went or grew. */
 let asked = 0;
 function moved(): void {
@@ -148,7 +147,7 @@ function moved(): void {
 </script>
 
 <template>
-  <RoadWords v-if="v" :shown="words" :top="headFoot" @card="(id) => deck?.show(id)" @session="open" />
+  <RoadWords v-if="v" :shown="words" :top="headFoot" @card="(id) => deck?.show(id)" @session="open" @project="(key) => go('project', { key })" />
   <div ref="scroll" class="scrolls home" @scroll.passive="scrolled">
     <div class="first">
       <header ref="head" class="top hd hand">
@@ -166,7 +165,7 @@ function moved(): void {
       <Deck v-else-if="waiting.length" ref="deck" @move="moved" />
       <section v-else class="solo" data-h="pane" data-cut="16 5 16 5">
         <h2 class="h2">{{ t("night.open") }}</h2>
-        <p class="p">{{ t("night.openHint") }}<template v-if="next"> {{ next }}</template></p>
+        <p class="p">{{ t("night.openHint") }}{{ next ? ` ${next}` : "" }}</p>
       </section>
     </div>
 

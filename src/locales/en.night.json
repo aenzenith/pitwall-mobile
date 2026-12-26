@@ -100,5 +100,6 @@
   "night.leftHand": "Left-handed",
   "night.leftHint": "The main buttons move under your left thumb.",
   "night.tap": "Allow with a tap",
-  "night.tapHint": "You tap instead of holding, and Pitwall asks if you're sure first."
+  "night.tapHint": "You tap instead of holding, and Pitwall asks if you're sure first.",
+  "night.down": "Down"
 }

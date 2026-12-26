@@ -100,5 +100,6 @@
   "night.leftHand": "Für Linkshänder",
   "night.leftHint": "Die Haupttasten liegen unter deinem linken Daumen.",
   "night.tap": "Mit einem Tippen erlauben",
-  "night.tapHint": "Du tippst, statt zu halten, und Pitwall fragt vorher nach, ob du sicher bist."
+  "night.tapHint": "Du tippst, statt zu halten, und Pitwall fragt vorher nach, ob du sicher bist.",
+  "night.down": "Ausgefallen"
 }

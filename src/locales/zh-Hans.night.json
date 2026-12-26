@@ -94,5 +94,6 @@
   "night.leftHand": "左手使用",
   "night.leftHint": "主要按钮会移到你的左手拇指下方。",
   "night.tap": "轻点即可允许",
-  "night.tapHint": "用轻点代替按住，Pitwall 会先问你是否确定。"
+  "night.tapHint": "用轻点代替按住，Pitwall 会先问你是否确定。",
+  "night.down": "已宕机"
 }

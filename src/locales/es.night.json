@@ -100,5 +100,6 @@
   "night.leftHand": "Uso con la izquierda",
   "night.leftHint": "Los botones principales quedan bajo tu pulgar izquierdo.",
   "night.tap": "Permitir con un toque",
-  "night.tapHint": "Tocas en vez de mantener pulsado, y Pitwall te pregunta antes si estás seguro."
+  "night.tapHint": "Tocas en vez de mantener pulsado, y Pitwall te pregunta antes si estás seguro.",
+  "night.down": "Caído"
 }

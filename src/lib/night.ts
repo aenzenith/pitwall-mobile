@@ -38,22 +38,29 @@ export const waiting = computed(() => items.value.filter((item) => !dealt.has(ma
 
 /** The lane a project's page stands on: always on the road while it is open. */
 export const standing = ref<string | null>(null);
-/** More lanes than this don't read on a phone. */
-const LANES = 7;
+/** More lanes than this don't read on a phone; fewer than the least look like no road. */
+const LANES = 10;
+const LEAST = 3;
 
 const works = (p: ProjectRow): boolean => p.sessions.some((s) => s.state === "working" || s.state === "background");
 
-/** The projects with a lane, in the Mac's order: the open one, what waits, what works, a server up or
- * down, a favourite, the rest. */
+const serves = (p: ProjectRow): boolean => p.server !== "stopped" && p.server !== "stopping";
+
+/** The projects with a lane, in the Mac's order: the open one, and each where something waits, works
+ * or serves. The others stay off the road, so that these stand near and whole on the screen; only
+ * where they are fewer than the least do others keep them company, a favourite first. */
 export const lanes = computed<ProjectRow[]>(() => {
   const all = view.value?.projects ?? [];
-  if (all.length <= LANES) return all;
   const waiting = new Set(items.value.map((item) => item.project));
   const rank = (p: ProjectRow): number =>
-    p.key === standing.value ? 0 : waiting.has(p.key) ? 1 : works(p) ? 2 : p.server === "crashed" || p.server === "running" || p.server === "starting" ? 3 : p.favourite ? 4 : 5;
-  const picked = new Set(all.map((p, at) => ({ p, at, rank: rank(p) })).sort((a, b) => a.rank - b.rank || a.at - b.at).slice(0, LANES).map((each) => each.p.key));
+    p.key === standing.value ? 0 : waiting.has(p.key) ? 1 : works(p) ? 2 : serves(p) ? 3 : p.favourite ? 4 : 5;
+  const ranked = all.map((p, at) => ({ p, at, rank: rank(p) })).sort((a, b) => a.rank - b.rank || a.at - b.at);
+  const count = Math.min(LANES, Math.max(LEAST, ranked.filter((each) => each.rank < 4).length));
+  const picked = new Set(ranked.slice(0, count).map((each) => each.p.key));
   return all.filter((p) => picked.has(p.key));
 });
+/** Those of them only a server lights: they have a name of their own on the road. */
+export const servers = computed(() => lanes.value.filter((p) => serves(p) && !works(p) && !waiting.value.some((item) => item.project === p.key)));
 export const laneOf = (project: string): number => lanes.value.findIndex((p) => p.key === project);
 
 /** The laps' next runs, read from the Mac as its laps change (the view holds only their counts). */

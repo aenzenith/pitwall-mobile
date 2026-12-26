@@ -94,5 +94,6 @@
   "night.leftHand": "左手で使う",
   "night.leftHint": "主なボタンが左手の親指の下に移ります。",
   "night.tap": "タップで許可",
-  "night.tapHint": "長押しの代わりにタップし、Pitwallが先に確認します。"
+  "night.tapHint": "長押しの代わりにタップし、Pitwallが先に確認します。",
+  "night.down": "停止"
 }
