@@ -4,7 +4,7 @@
 // on each, so the choice of indices and places here decides what lands in a settings file.
 
 import type { Key } from "../i18n";
-import type { CanUseToolRequest, PermissionDestination } from "./wire";
+import type { CanUseToolRequest, FormSpec, PermissionDestination } from "./wire";
 
 /** Where a rule can be kept, as the card offers them: this project for me, shared with the team,
  * every project, this session alone. */
@@ -30,7 +30,8 @@ export type AlwaysOffer = {
  * denies, asks, replaces or removes is never offered.
  */
 export function alwaysOffer(request: CanUseToolRequest): AlwaysOffer | null {
-  if (request.suppress_always_allow_rule) return null;
+  // An allow of a call auto mode couldn't check covers that call alone.
+  if (request.suppress_always_allow_rule || request.auto_mode_unchecked) return null;
   // A Codex chat's card names where "always" may be kept: the chat alone, or Codex's own rules.
   const named = Array.isArray(request.places) ? request.places.filter((place) => RULE_PLACES.includes(place)) : null;
   const ruleOffer = (offer: AlwaysOffer | null): AlwaysOffer | null => {
@@ -226,4 +227,15 @@ export function inputText(input: unknown, max = 20_000): string {
 export function field(input: Record<string, unknown> | undefined, key: string): string {
   const value = input?.[key];
   return typeof value === "string" ? value : "";
+}
+
+export type FormOption = { value: string; label: string };
+/** What a form's field may be picked from: bare words (`enum`), titled choices (`oneOf`), or those
+ * of a list several may be picked of (`items`). None: a field to type in. */
+export function formOptions(spec: FormSpec | undefined): FormOption[] {
+  const from = spec?.type === "array" ? spec.items : spec;
+  if (Array.isArray(from?.enum)) return from.enum.map((value, at) => ({ value: String(value), label: String(spec?.enumNames?.[at] ?? value) }));
+  const titled = from?.oneOf ?? spec?.items?.anyOf;
+  if (!Array.isArray(titled)) return [];
+  return titled.flatMap((each) => (each && each.const !== undefined ? [{ value: String(each.const), label: String(each.title ?? each.const) }] : []));
 }

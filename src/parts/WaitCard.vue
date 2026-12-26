@@ -138,7 +138,7 @@ const maySend = computed(() => canAnswer.value && got.value?.kind === "finished"
     </template>
 
     <!-- A chat's card, short enough to read here -->
-    <ChatAsk v-else-if="here && chatCard" :key="chatCard.requestId" brief :card="chatCard" :tone="agent" :can="canAnswer && !sending" :full="macTakesAll" @answer="answerChat" @more="page" />
+    <ChatAsk v-else-if="here && chatCard" :key="chatCard.requestId" brief :card="chatCard" :tone="agent" :can="canAnswer && !sending" :full="macTakesAll" :modes="got?.chat?.modes" @answer="answerChat" @more="page" />
 
     <!-- What has its own page -->
     <template v-else-if="asks">

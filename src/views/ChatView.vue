@@ -8,11 +8,12 @@ import Mic from "../parts/Mic.vue";
 import Pictures from "../parts/Pictures.vue";
 import VoiceTake from "../parts/VoiceTake.vue";
 import { t } from "../lib/i18n";
+import { hm } from "../lib/format";
 import { useDraft } from "../lib/draft";
 import { joined, useVoice } from "../lib/voice";
 import { PICTURES_MAX, usePictures, type Picture } from "../lib/pictures";
 import { ask, canAnswer, canWrite, lastErr, macTakesAll, onEv, sign, tell, view } from "../lib/store";
-import { agentOf, applyFrame, newChat, openCards, paragraphs, pieces, setRunning, useGrant, type ChatCard, type ChatEntry, type OpenCard } from "../lib/term";
+import { agentOf, applyFrame, newChat, openCards, paragraphs, pieces, setRunning, takeModels, useGrant, type ChatCard, type ChatEntry, type OpenCard } from "../lib/term";
 import type { TabRow } from "../lib/types";
 
 const props = defineProps<{ tab: TabRow }>();
@@ -49,12 +50,14 @@ function flush(): void {
 
 async function open(): Promise<void> {
   failed.value = false;
-  const reply = await ask<{ frames: any[]; seq: number; cursor?: unknown; older?: unknown; pending?: OpenCard[]; turnBegan?: number | null }>("chat.open", { tab: id });
+  const reply = await ask<{ frames: any[]; seq: number; cursor?: unknown; older?: unknown; pending?: OpenCard[]; turnBegan?: number | null; state?: string; info?: unknown }>("chat.open", { tab: id });
   if (!reply) {
     failed.value = true;
     return;
   }
+  takeModels(model, reply.info);
   for (const frame of reply.frames ?? []) applyFrame(model, frame, tools);
+  model.busy = reply.state === "running" || reply.state === "requires_action";
   // The cards still open are the Mac's word, as the window takes them: one whose frame went past
   // in a dropped queue is shown all the same.
   if (Array.isArray(reply.pending)) {
@@ -91,6 +94,7 @@ async function older(): Promise<void> {
   if (!reply) return;
   const before = msgs.value?.scrollHeight ?? 0;
   const part = newChat();
+  part.models = model.models;
   const own = new Map<string, ChatEntry & { k: "tool" }>();
   for (const frame of reply.frames ?? []) applyFrame(part, frame, own);
   model.entries.unshift(...part.entries);
@@ -125,7 +129,7 @@ onBeforeUnmount(() => {
 
 /* ---------- what the chat shows ---------- */
 
-type Block = { k: "user" | "text"; key: string; text: string; images?: number } | { k: "tools"; key: string; items: (ChatEntry & { k: "tool" })[] };
+type Block = Exclude<ChatEntry, { k: "tool" }> | { k: "tools"; key: string; items: (ChatEntry & { k: "tool" })[] };
 const blocks = computed<Block[]>(() => {
   const out: Block[] = [];
   for (const entry of model.entries) {
@@ -145,7 +149,8 @@ watch(() => model.pending.length, () => toBottom());
 
 /* ---------- the card a request opens ---------- */
 
-const card = computed<ChatCard | null>(() => model.pending[0] ?? null);
+// One the turn went on without (`non_blocking`) comes after those it waits for.
+const card = computed<ChatCard | null>(() => model.pending.find((each) => !each.request?.non_blocking) ?? model.pending[0] ?? null);
 // The phone answers a card with its terminal's write right (`chat.answer`), or, with Yanıtlar alone,
 // as the waiting screen does (`wait.answer`, by the session's handle there).
 const handle = computed(() => view.value?.waits.find((wait) => wait.tab === id && wait.kind !== "finished")?.handle ?? null);
@@ -200,7 +205,7 @@ onBeforeUnmount(() => clearInterval(ticker));
 const PHASE_KEYS = { thinking: "term.chat.phase.thinking", writing: "term.chat.phase.writing", working: "term.chat.phase.working" } as const;
 // The turn's three words lie under the one shown, so the light sweeps one width as they change.
 const phaseWords = computed(() => Object.values(PHASE_KEYS).map((key) => t(key)));
-const phase = computed(() => (model.running && !card.value && !ended.value ? t(PHASE_KEYS[model.phase]) : null));
+const phase = computed(() => (model.running && (!card.value || card.value.request?.non_blocking) && !ended.value ? t(PHASE_KEYS[model.phase]) : null));
 const elapsed = computed(() => {
   if (!model.turnBegan) return "";
   const seconds = Math.max(0, Math.round((tick.value - model.turnBegan) / 1000));
@@ -219,6 +224,13 @@ const counts = computed(() => {
     if (!entry.bad) for (const path of entry.paths) files.add(path);
   }
   return { tasks, files: files.size, commands };
+});
+/** Why the turn stands still: its request failed and is tried again, or waits for the usage limit. */
+const retry = computed(() => {
+  const now = model.retry;
+  if (!now || ended.value) return null;
+  if (now.resetsAt) return t("term.chat.retry.limit", { time: hm(now.resetsAt) });
+  return now.attempt && now.max ? t("term.chat.retry.count", { attempt: now.attempt, max: now.max }) : t("term.chat.retry.plain");
 });
 const lineShown = computed(() => !!phase.value || counts.value.tasks + counts.value.files + counts.value.commands > 0);
 
@@ -256,7 +268,6 @@ async function send(): Promise<void> {
     pictures.tray.images = shots.value.filter((each) => !sent.includes(each));
     text.value = "";
     grant.touch();
-    setRunning(model, true, true);
     toBottom();
   }
 }
@@ -292,7 +303,10 @@ async function stop(): Promise<void> {
       <p v-else-if="!blocks.length && ready" class="hint" style="padding:6px">{{ t("term.chat.empty") }}</p>
 
       <template v-for="block in blocks" :key="block.key">
-        <div v-if="block.k === 'user'" class="msg-u" data-h="card" data-cut="6" style="white-space:pre-wrap;overflow-wrap:anywhere;flex:none"><span v-if="block.images" class="shots"><Icon name="image" :size="14" />{{ t("pic.count", { n: block.images }) }}</span>{{ block.text }}</div>
+        <div v-if="block.k === 'user'" class="msg-u" data-h="card" data-cut="6" style="white-space:pre-wrap;overflow-wrap:anywhere;flex:none"><span v-if="block.images" class="shots"><Icon name="image" :size="14" />{{ t("pic.count", { n: block.images }) }}</span><span v-for="(file, at) in block.files" :key="`${at}${file}`" class="shots"><Icon name="file" :size="14" />{{ file }}</span>{{ block.text }}<span v-if="block.queued" class="shots">{{ t("term.chat.queued") }}</span></div>
+        <div v-else-if="block.k === 'note'" class="note" :class="block.level" :role="block.level === 'error' ? 'alert' : undefined">
+          <Icon name="info" :size="15" /><span>{{ block.text }}<span v-if="block.detail" class="detail">{{ block.detail }}</span></span>
+        </div>
         <section v-else-if="block.k === 'tools'" data-h="card" data-cut="6" style="padding:4px 2px;flex:none">
           <div v-for="item in block.items" :key="item.key" class="tl">
             <ChatIcon :name="iconOf(item.name)" :size="14" /><span lang="en" :class="{ 'bad-t': item.bad }">{{ item.name }}</span><span class="mono">{{ item.target }}</span>
@@ -309,6 +323,7 @@ async function stop(): Promise<void> {
 
     <!-- What the agent is at, over the composer, as the Mac's chat draws it: the ring a working tab
          has, a light sweeping over its words, how long the turn has run; and what the chat holds. -->
+    <div v-if="retry" class="note warning" role="status" style="padding:0 4px"><Icon name="clock" :size="15" /><span>{{ retry }}</span></div>
     <div v-if="lineShown && !ended" class="cline" :data-agent="tone">
       <div v-if="phase" class="cphase" role="status">
         <ClaudeDot :live="{ phase: 'working', text: '' }" />
@@ -327,7 +342,7 @@ async function stop(): Promise<void> {
 
     <!-- a request of the agent's -->
     <section v-if="card && !ended" data-h="card" :data-tone="tone" data-cut="6" class="pad" style="flex:none;max-height:62%;overflow-y:auto">
-      <ChatAsk :key="card.requestId" :card="card" :tone="tone" :can="mayAnswer && !answering" :full="macTakesAll" @answer="answer" />
+      <ChatAsk :key="card.requestId" :card="card" :tone="tone" :can="mayAnswer && !answering" :full="macTakesAll" :modes="model.modes" @answer="answer" />
       <p v-if="!mayAnswer" class="hint" style="margin:8px 0 0">{{ t("term.chat.needsWrite") }}</p>
     </section>
 
@@ -364,6 +379,12 @@ async function stop(): Promise<void> {
   .area ~ .row2 { position: absolute; right: 14px; bottom: 10px; width: 350px; }
 }
 .shots { display: flex; align-items: center; gap: 6px; font-size: calc(var(--fs) * 13px); color: var(--muted); }
+/* What the chat says beside the talk: a notice, a failure, why the turn waits. */
+.note { display: flex; gap: 8px; flex: none; padding: 2px 6px; font-size: calc(var(--fs) * 13px); line-height: 1.45; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.note > :first-child { flex: none; margin-top: 2px; }
+.note.warning { color: var(--warn-text); }
+.note.error { color: var(--bad-text); }
+.note .detail { display: block; margin-top: 2px; color: var(--muted); }
 /* The line over the composer (the Mac's chat's status line): its words cut first, the counts stay. */
 .cline { display: flex; align-items: center; gap: 12px; min-height: 24px; padding: 0 4px; flex: none; font-size: calc(var(--fs) * 13px); color: var(--muted); --tone-text: var(--claude-text); }
 .cline[data-agent="codex"] { --tone-text: var(--codex-text); --claude: var(--codex); }

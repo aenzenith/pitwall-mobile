@@ -87,7 +87,7 @@ const { got, gone, failed, stale, sending, picked, words, reply, voice, waiting,
     <!-- A chat's card: answered here as the chat answers it -->
     <template v-else-if="chatCard">
       <section data-h="card" :data-tone="agent" data-cut="6" class="pad col" style="gap:10px">
-        <ChatAsk :key="chatCard.requestId" :card="chatCard" :tone="agent" :can="canAnswer && !sending" :full="macTakesAll" @answer="answerChat" />
+        <ChatAsk :key="chatCard.requestId" :card="chatCard" :tone="agent" :can="canAnswer && !sending" :full="macTakesAll" :modes="got?.chat?.modes" @answer="answerChat" />
         <div class="enc"><Lock /><span>{{ t("wait.encrypted") }}</span></div>
       </section>
       <div class="sp"></div>

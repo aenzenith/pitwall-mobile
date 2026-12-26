@@ -13,7 +13,7 @@ import { openCards, type ChatCard, type OpenCard } from "./term";
 import type { ScreenDialog, WaitRow } from "./types";
 import { joined, useVoice } from "./voice";
 
-export type Got = { handle: string; kind: "permission" | "question" | "finished" | "blocked"; agent: Agent; project: string; projectName: string; tool: string | null; tab: number | null; dialog: ScreenDialog | null; chat?: { tab: number; pending: OpenCard[] } | null; last: string | null };
+export type Got = { handle: string; kind: "permission" | "question" | "finished" | "blocked"; agent: Agent; project: string; projectName: string; tool: string | null; tab: number | null; dialog: ScreenDialog | null; chat?: { tab: number; pending: OpenCard[]; modes?: string[] } | null; last: string | null };
 
 /**
  * One wait, by its session's handle (it never changes: a page or a card is made anew for another).
@@ -61,7 +61,11 @@ export function useWait(handle: string, options: { leave: () => void; near?: Ref
   const form = computed(() => (parsed.value?.tabs.length ?? 0) > 0);
   const review = computed(() => !!parsed.value?.review);
   /** A chat's card waiting here: answered as the chat answers it. */
-  const chatCard = computed<ChatCard | null>(() => openCards(got.value?.chat?.pending)[0] ?? null);
+  const chatCard = computed<ChatCard | null>(() => {
+    // One the turn went on without (`non_blocking`) comes after those it waits for.
+    const open = openCards(got.value?.chat?.pending);
+    return open.find((each) => !each.request?.non_blocking) ?? open[0] ?? null;
+  });
   const multi = computed(() => !!dlg.value?.multi || !!parsed.value?.multi);
   const freeN = computed(() => dlg.value?.free ?? parsed.value?.rows.find((row) => row.free)?.n ?? null);
   const isFree = (row: ScreenRow): boolean => row.free || row.n === freeN.value;

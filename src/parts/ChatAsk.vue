@@ -5,7 +5,8 @@ import AgentMark from "@pw/components/AgentMark.vue";
 import HoldButton from "./HoldButton.vue";
 import { t } from "../lib/i18n";
 import { md } from "../lib/md";
-import { alwaysOffer } from "@pw/lib/chat/cards";
+import { macTakesNotes } from "../lib/store";
+import { alwaysOffer, formOptions, mcpOf, type FormOption } from "@pw/lib/chat/cards";
 import type { ChatCard } from "../lib/term";
 
 /**
@@ -15,11 +16,14 @@ import type { ChatCard } from "../lib/term";
  * lets the agent go on unasked) is shown locked, as in a terminal's dialog (K3: nothing allowed
  * blind, nothing kept for later).
  */
-const props = defineProps<{ card: ChatCard; tone?: "claude" | "codex" | "antigravity"; can: boolean; full: boolean; layout?: "steps" | "stack"; /** On the Overview's card: its head and its lesser ways left to the wait's own page. */ brief?: boolean }>();
+const props = defineProps<{ card: ChatCard; tone?: "claude" | "codex" | "antigravity"; can: boolean; full: boolean; /** The modes an Antigravity chat offers; none named, all. */ modes?: string[]; layout?: "steps" | "stack"; /** On the Overview's card: its head and its lesser ways left to the wait's own page. */ brief?: boolean }>();
 const emit = defineEmits<{ answer: [answer: Record<string, unknown>, title: string, detail: string]; more: [] }>();
 
 const request = computed(() => props.card.request ?? {});
 const codex = computed(() => request.value.agent === "codex" || props.tone === "codex");
+const antigravity = computed(() => request.value.agent === "antigravity" || props.tone === "antigravity");
+/** The word a sentence's key takes for the agent it names: none for Claude. */
+const told = computed<"" | ".codex" | ".antigravity">(() => (codex.value ? ".codex" : antigravity.value ? ".antigravity" : ""));
 const tool = computed(() => (request.value.subtype === "can_use_tool" ? String(request.value.tool_name ?? "") : ""));
 const kind = computed<"question" | "plan" | "tool" | "form" | "dialog">(() => {
   if (tool.value === "AskUserQuestion") return "question";
@@ -82,7 +86,10 @@ function sendQuestions(): void {
   const said = questions.value.map((_, at) => answerOf(at)).join(" · ").slice(0, 120);
   if (props.full) {
     const answers = Object.fromEntries(questions.value.map((question, at) => [question.question, answerOf(at)]));
-    send({ kind: "allow", input: { answers } }, t("ask.bio.answer"), said);
+    // A shim gives its agent the user's own words in a field of their own: said apart, none of them is taken for a choice.
+    const own = codex.value || antigravity.value ? questions.value.flatMap((question, at) => (question.multi && otherOn[at] && other[at]?.trim() ? [[question.question, { notes: other[at].trim() }] as const] : [])) : [];
+    const notes = macTakesNotes.value && own.length ? { annotations: Object.fromEntries(own) } : {};
+    send({ kind: "allow", input: { answers, ...notes } }, t("ask.bio.answer"), said);
     return;
   }
   // A Mac before the phone's answers (1.43.0) takes from it a yes or a no alone: Claude is given the
@@ -98,12 +105,19 @@ const last = computed(() => props.layout === "stack" || step.value >= questions.
 
 const plan = computed(() => String(request.value.input?.plan ?? ""));
 type PlanMode = "default" | "acceptEdits" | "auto";
-const planModes = computed<PlanMode[]>(() => (codex.value ? ["default", "auto"] : ["default", "acceptEdits", "auto"]));
-const planMode = ref<PlanMode>("default");
+const ACP_WORDS: Record<PlanMode, string> = { auto: "normal", acceptEdits: "edits", default: "asks" };
+const planModes = computed<PlanMode[]>(() => {
+  if (codex.value) return ["default", "auto"];
+  const every: PlanMode[] = ["default", "acceptEdits", "auto"];
+  return antigravity.value && props.modes?.length ? every.filter((mode) => props.modes!.includes(ACP_WORDS[mode])) : every;
+});
+const pickedMode = ref<PlanMode>("default");
+const planMode = computed<PlanMode>({ get: () => (planModes.value.includes(pickedMode.value) ? pickedMode.value : (planModes.value[0] ?? "default")), set: (mode) => (pickedMode.value = mode) });
+const planModeName = (mode: PlanMode): string => (mode === "acceptEdits" ? t("ask.plan.mode.acceptEdits") : t(`ask.plan.mode.${mode}${told.value}`));
 function startPlan(): void {
   // Asking before each edit is the plan's yes with no mode: every Mac takes it.
   const answer = planMode.value === "default" ? { kind: "allow" } : { kind: "allow", mode: planMode.value };
-  send(answer, t("ask.bio.start"), t(`ask.plan.mode.${planMode.value}${codex.value && planMode.value !== "acceptEdits" ? ".codex" : ""}`));
+  send(answer, t("ask.bio.start"), planModeName(planMode.value));
 }
 // Its headings bold, each numbered step a paragraph of its own (the phone's Markdown has no ordered list).
 const planHtml = computed(() => md(plan.value.replace(/^#{1,6}\s+(.+)$/gm, "**$1**").replace(/\n(?=\d+\.\s)/g, "\n\n")));
@@ -160,28 +174,43 @@ const alwaysLabel = computed(() => {
   return t("ask.always");
 });
 const alwaysRules = computed(() => [...(offer.value?.rules ?? []), ...(offer.value?.directories ?? [])]);
+/** A place in words: an "always" Codex keeps itself goes into its own rules, or an MCP tool's into its settings. */
+const placeName = (each: string): string => t(codex.value && each === "userSettings" ? (mcpOf(request.value) ? "ask.place.codexSettings" : "ask.place.codexRules") : `ask.place.${each}`);
 function sendAlways(): void {
   if (!offer.value) return;
-  send({ kind: "allow", always: { suggestions: offer.value.suggestions, destination: placeNow.value } }, t("ask.bio.always"), `${toolName.value} · ${t(`ask.place.${placeNow.value}`)}`);
+  send({ kind: "allow", always: { suggestions: offer.value.suggestions, destination: placeNow.value } }, t("ask.bio.always"), `${toolName.value} · ${placeName(placeNow.value)}`);
 }
 
 /* ---------- a form ---------- */
 
-type Field = { name: string; label: string; description: string; kind: "text" | "number" | "integer" | "boolean" | "enum"; options: string[]; required: boolean };
+type Field = { name: string; label: string; description: string; kind: "text" | "number" | "integer" | "boolean" | "enum" | "many"; options: FormOption[]; required: boolean; least: number; most: number };
 const isUrl = computed(() => request.value.mode === "url");
 const fields = computed<Field[]>(() => {
   const schema = request.value.requested_schema ?? {};
   const required = new Set(Array.isArray(schema.required) ? schema.required : []);
   return Object.entries(schema.properties ?? {}).map(([name, spec]: [string, any]) => {
-    const options = Array.isArray(spec?.enum) ? spec.enum.map(String) : [];
-    const kind: Field["kind"] = options.length ? "enum" : spec?.type === "boolean" ? "boolean" : spec?.type === "number" ? "number" : spec?.type === "integer" ? "integer" : "text";
-    return { name, label: spec?.title || name, description: spec?.description ?? "", kind, options, required: required.has(name) };
+    const options = formOptions(spec);
+    const kind: Field["kind"] = options.length ? (spec?.type === "array" ? "many" : "enum") : spec?.type === "boolean" ? "boolean" : spec?.type === "number" ? "number" : spec?.type === "integer" ? "integer" : "text";
+    return { name, label: spec?.title || name, description: spec?.description ?? "", kind, options, required: required.has(name), least: Math.max(spec?.minItems ?? 0, required.has(name) ? 1 : 0), most: spec?.maxItems ?? Infinity };
   });
 });
 const texts = reactive<Record<string, string>>({});
 const flags = reactive<Record<string, boolean>>({});
+const lists = reactive<Record<string, string[]>>({});
+for (const each of fields.value) {
+  const given = request.value.requested_schema?.properties?.[each.name]?.default;
+  if (each.kind === "boolean") flags[each.name] = given === true;
+  else if (each.kind === "many") lists[each.name] = Array.isArray(given) ? given.map(String).filter((one) => each.options.some((option) => option.value === one)) : [];
+  else texts[each.name] = given === undefined || given === null ? "" : String(given);
+}
+const chosen = (each: Field, value: string): boolean => (each.kind === "many" ? lists[each.name].includes(value) : texts[each.name] === value);
+function choose(each: Field, value: string): void {
+  if (each.kind !== "many") texts[each.name] = value;
+  else lists[each.name] = lists[each.name].includes(value) ? lists[each.name].filter((one) => one !== value) : [...lists[each.name], value];
+}
 function problem(each: Field): boolean {
   if (each.kind === "boolean") return false;
+  if (each.kind === "many") return (lists[each.name].length > 0 || each.required) && (lists[each.name].length < each.least || lists[each.name].length > each.most);
   const text = String(texts[each.name] ?? "").trim();
   if (!text) return each.required;
   if (each.kind === "number") return !Number.isFinite(Number(text));
@@ -194,7 +223,9 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
   const content: Record<string, unknown> = {};
   for (const each of fields.value) {
     if (each.kind === "boolean") content[each.name] = flags[each.name] === true;
-    else {
+    else if (each.kind === "many") {
+      if (lists[each.name].length) content[each.name] = each.options.map((option) => option.value).filter((value) => lists[each.name].includes(value));
+    } else {
       const text = String(texts[each.name] ?? "").trim();
       if (text) content[each.name] = each.kind === "number" || each.kind === "integer" ? Number(text) : text;
     }
@@ -209,7 +240,7 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
       <AgentMark v-if="tone" :agent="tone" :size="15" />
       <span class="strong-t" style="font-weight:600;flex:1">
         <template v-if="kind === 'question'">{{ t("term.dialog.asking") }}</template>
-        <template v-else-if="kind === 'plan'">{{ t(codex ? "ask.plan.title.codex" : "ask.plan.title") }}</template>
+        <template v-else-if="kind === 'plan'">{{ t(`ask.plan.title${told}`) }}</template>
         <template v-else-if="kind === 'form'">{{ t("ask.form.title", { server: request.mcp_server_name ?? "MCP" }) }}</template>
         <template v-else-if="kind === 'tool'">{{ t("term.dialog.permission") }} · <span lang="en">{{ toolName }}</span></template>
         <template v-else>{{ t("term.dialog.asking") }}</template>
@@ -253,12 +284,12 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
         <template v-for="mode in planModes" :key="mode">
           <div v-if="full || mode === 'default'" class="opt" data-h="row" data-press :data-sel="planMode === mode ? 1 : undefined" @click="planMode = mode">
             <span data-h="check" :aria-checked="planMode === mode"></span>
-            <span class="optx"><span>{{ t(`ask.plan.mode.${mode}${codex && mode !== "acceptEdits" ? ".codex" : ""}`) }}</span></span>
+            <span class="optx"><span>{{ planModeName(mode) }}</span></span>
           </div>
-          <button v-else type="button" class="r barred" data-h="row" disabled style="min-height:44px"><span class="faint-t" style="display:flex"><Icon name="lock" :size="15" /></span><span class="tx"><span class="nm" style="font-weight:500;font-size:calc(var(--fs)*13.5px)">{{ t(`ask.plan.mode.${mode}${codex ? ".codex" : ""}`) }}</span></span><span class="mt">{{ t("ask.newerShort") }}</span></button>
+          <button v-else type="button" class="r barred" data-h="row" disabled style="min-height:44px"><span class="faint-t" style="display:flex"><Icon name="lock" :size="15" /></span><span class="tx"><span class="nm" style="font-weight:500;font-size:calc(var(--fs)*13.5px)">{{ planModeName(mode) }}</span></span><span class="mt">{{ t("ask.newerShort") }}</span></button>
         </template>
       </div>
-      <label v-if="can" data-h="field" class="fld" data-cut="5"><input v-model="note" :placeholder="t(codex ? 'ask.plan.note.codex' : 'ask.plan.note')" autocomplete="off" /></label>
+      <label v-if="can" data-h="field" class="fld" data-cut="5"><input v-model="note" :placeholder="t(`ask.plan.note${told}`)" autocomplete="off" /></label>
       <div v-if="can" class="row2">
         <button type="button" class="big" data-h="btn" data-cut="6" @click="send({ kind: 'deny', message: note.trim(), interrupt: false }, t('ask.bio.keep'))">{{ t("ask.plan.keep") }}</button>
         <button type="button" class="big" data-h="btn" data-primary :data-tone="tone" data-cut="6" :disabled="!!note.trim()" @click="startPlan"><Icon name="play" :size="15" />{{ t("ask.plan.start") }}</button>
@@ -287,12 +318,12 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
           </div>
           <div v-if="offer.places.length > 1" data-h="list" style="margin:0 -6px">
             <div v-for="each in offer.places" :key="each" class="opt" data-h="row" data-press :data-sel="placeNow === each ? 1 : undefined" style="min-height:40px" @click="place = each">
-              <span data-h="check" :aria-checked="placeNow === each"></span><span class="optx"><span>{{ t(`ask.place.${each}`) }}</span></span>
+              <span data-h="check" :aria-checked="placeNow === each"></span><span class="optx"><span>{{ placeName(each) }}</span></span>
             </div>
           </div>
         </template>
       </template>
-      <label v-if="can && !codex && !brief" data-h="field" class="fld" data-cut="5"><input v-model="note" :placeholder="t('ask.tell')" autocomplete="off" /></label>
+      <label v-if="can && !codex && !brief" data-h="field" class="fld" data-cut="5"><input v-model="note" :placeholder="t(antigravity ? 'ask.tell.antigravity' : 'ask.tell')" autocomplete="off" /></label>
       <div v-if="can && brief" class="acts hand">
         <button type="button" data-h="btn" data-cut="6" @click="send({ kind: 'deny', message: '', interrupt: false }, t('term.chat.bio.deny'), toolName)">{{ t("wait.deny") }}</button>
         <HoldButton v-if="mayAllow" class="most" :tone="tone" :held="t('night.holdAllow')" :tapped="t('wait.allowOnce')" :title="t('night.allowAsk')" :body="allOf" @fire="send({ kind: 'allow' }, t('term.chat.bio.allow'), toolName)"><Icon name="shield" :size="17" /></HoldButton>
@@ -318,9 +349,9 @@ function sendForm(action: "accept" | "decline" | "cancel"): void {
       </template>
       <template v-for="each in isUrl ? [] : fields" :key="each.name">
         <div v-if="each.kind !== 'boolean'" class="lbl" style="padding:2px 0 0"><span>{{ each.label }}<template v-if="each.required"> *</template></span></div>
-        <div v-if="each.kind === 'enum'" data-h="list" style="margin:0 -6px">
-          <div v-for="option in each.options" :key="option" class="opt" data-h="row" data-press :data-sel="texts[each.name] === option ? 1 : undefined" @click="can && (texts[each.name] = option)">
-            <span data-h="check" :aria-checked="texts[each.name] === option"></span><span class="optx"><span>{{ option }}</span></span>
+        <div v-if="each.kind === 'enum' || each.kind === 'many'" data-h="list" style="margin:0 -6px">
+          <div v-for="option in each.options" :key="option.value" class="opt" data-h="row" data-press :data-sel="chosen(each, option.value) ? 1 : undefined" @click="can && choose(each, option.value)">
+            <span data-h="check" :aria-checked="chosen(each, option.value)"></span><span class="optx"><span>{{ option.label }}</span></span>
           </div>
         </div>
         <label v-else-if="each.kind === 'boolean'" class="r" data-h="row" style="min-height:48px;margin:0 -6px"><span class="tx"><span class="nm" style="font-size:calc(var(--fs)*14px)">{{ each.label }}</span></span><input v-model="flags[each.name]" type="checkbox" role="switch" data-h="switch" :disabled="!can" /></label>

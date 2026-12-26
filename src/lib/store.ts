@@ -22,6 +22,8 @@ export const canManage = computed(() => level.value === "manage");
 export const canWrite = computed(() => terminalRight.value === "write");
 /** The Mac takes every answer its own window gives (`hello.asks`); else a yes once or a no alone. */
 export const macTakesAll = computed(() => (hello.value?.asks ?? 0) >= 1);
+/** And a multiple choice's own words apart from the choices picked. */
+export const macTakesNotes = computed(() => (hello.value?.asks ?? 0) >= 2);
 
 /* ---------- events ---------- */
 
