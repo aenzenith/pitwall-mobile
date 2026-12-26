@@ -307,11 +307,14 @@ export function applyFrame(model: ChatModel, frame: any, tools: Map<string, Chat
       return;
     }
     case "assistant": {
-      if (frame.uuid) {
-        if (model.seen.has(frame.uuid)) return;
-        model.seen.add(frame.uuid);
-      }
       const blocks = Array.isArray(frame.message?.content) ? frame.message.content : [];
+      if (frame.uuid) {
+        // A Codex or an Antigravity turn gives every frame of its own the turn's id: a frame is
+        // the same one only when what it holds is the same too.
+        const same = `${frame.uuid} ${frame.message?.id ?? ""} ${JSON.stringify(blocks)}`;
+        if (model.seen.has(same)) return;
+        model.seen.add(same);
+      }
       for (const block of blocks) {
         if (block?.type === "text" && typeof block.text === "string" && block.text.trim()) {
           model.entries.push({ k: "text", key: keyOf("a"), text: block.text.trim() });
