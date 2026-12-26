@@ -1158,6 +1158,8 @@ void main(){
 
   /* ---------- the DOM's elements ---------- */
 
+  /** What gives the boxes in it their ground. */
+  const HOLDS = "[data-h=sheet],[data-h=pane],[data-h=card],[data-h=screen],[data-h=field],[data-h=seg],[data-h=btn]";
   const KINDS = new Set(["sheet", "pane", "list", "row", "btn", "seg", "field", "bar", "dial", "spark", "dot", "rule", "switch", "check", "screen", "card"]);
   const SCREEN_N = hex("#06080c"), SCREEN_D = hex("#f7f6f3");
   /** The conversation's tone as the panel's glass shows it (measured off the night and the light
@@ -1258,6 +1260,9 @@ void main(){
         it.inSheet = it.kind === "sheet" || it.kind === "pane" ? (el.parentElement && el.parentElement.closest("[data-h=sheet],[data-h=pane]")) || null : null;
         it.clipEl = clipOf(el, it.root);
         it.clipOut = it.clipEl && it.clipEl !== it.root ? clipOf(it.clipEl, it.root) : null;
+        // On the phone a box stands on the moving road itself, no sheet between them: one that no other
+        // box holds gets an opaque ground of its own (stand()).
+        it.bare = !(el.parentElement && el.parentElement.closest(HOLDS));
         it.listEl = (it.kind === "row" || it.kind === "card") && el.parentElement ? el.parentElement.closest("[data-h=list]") : null;
         placeOf(it);
         it.scanned = true;
@@ -2506,6 +2511,9 @@ void main(){
       if (hfrom >= R.h) continue;
       const clip = hfrom > 0 ? cutTop(it.clip, R.y + hfrom) : it.clip;
       const ent = still ? 1 : out3((time - it.born - 0.25) / 0.3);
+      // An opaque ground in the box's own shape, under its light: a mark only adds light, so the road's
+      // lines ran through every card, field and button that stood on it (the user's word, 26 Dec).
+      const stand = (cut) => L.screens.push([cx, cy, R.w / 2, R.h / 2 - 0.5, day ? GROUND_D : GROUND_N, A * ent * (el.dataset.gone ? 0 : 1), 0, 0, cut, sIdx, clip]);
       switch (it.kind) {
         case "sheet": case "pane": {
           if (excess > 0) { excess--; break; }
@@ -2597,10 +2605,9 @@ void main(){
           const quiet = el.dataset.quiet !== undefined; // an icon button: light only when pointed at
           const sel = el.dataset.sel !== undefined && (el.dataset.sel === "1" || onOf(it)); // opt-in selected state
           const a = A * ent * (dis ? 0.35 : 1) * (quiet && !sel ? clamp(it.hover + it.press + it.foc * 0.6) : 1) * (el.dataset.gone ? 0 : 1);
-          // A button that is a root of its own (the chat's way to its end) stands over another
-          // root's marks, which its plate's light fill let through: a message's plate and its edge
-          // ran across it. It stands on an opaque ground in its plate's shape, as a screen's marks do.
-          if (el === it.root) L.screens.push([cx, cy, R.w / 2, R.h / 2 - 0.5, day ? GROUND_D : GROUND_N, A * ent * (el.dataset.gone ? 0 : 1), 0, 0, +(el.dataset.cut || 5), sIdx, clip]);
+          // A quiet button is its icon alone: no plate, no ground, but as a root of its own (the
+          // chat's way to its end), which stands over another root's marks.
+          if (el === it.root || (it.bare && el.dataset.ghostbtn === undefined && (!quiet || sel))) stand(+(el.dataset.cut || 5));
           h.put(4, cx, cy, R.w / 2, R.h / 2 - 0.5, sel ? T.lock : col, sel ? 0.9 * a : a, it.hover, it.press, it.charge, sIdx, 0, 0, 8, sel ? 0.1 : quiet ? 0.02 : rest, it.hover > 0.01 ? it.sweep : 1, it.flash * (dis ? 0 : 1), +(el.dataset.cut || 5), clip);
           // A wait that ends by itself (data-trace="<from> <ms>": when it began, in the page's epoch
           // milliseconds, and how long it lasts): its light runs once round the plate's cut edge, from
@@ -2617,6 +2624,7 @@ void main(){
           break;
         }
         case "seg": {
+          if (it.bare) stand(6);
           h.put(4, cx, cy, R.w / 2, R.h / 2 - 0.5, I, 0.7 * A * ent, 0, 0, 0, sIdx, 0, 0, 6, 0.012, 1, 0, 6, clip);
           const L2 = it.lock;
           if (L2 && L2.el) h.put(4, L2.rx + L2.rw / 2, cy, L2.rw / 2 - 2, R.h / 2 - 3, T.lock, 0.9 * A * ent, 0.6, 0, 0, sIdx, 0, 0, 6, 0.10, 1, 0, 4, clip);
@@ -2624,6 +2632,7 @@ void main(){
         }
         case "field": {
           const f = Math.max(it.foc, 0);
+          if (it.bare) stand(plateCut(el, 5));
           h.put(4, cx, cy, R.w / 2, R.h / 2 - 0.5, f > 0.02 ? T.lock : I, A * ent * (0.55 + 0.45 * f), it.hover * 0.5 + f * 0.9, 0, 0, sIdx, 0, 0, 8, 0.018 + 0.02 * f, 1, 0, plateCut(el, 5), clip);
           // Waiting on you (data-state="wait", in data-agent's colour; Delta's answer not seen yet, the
           // user's pick, 14 Dec): its edge in that colour and a waiting row's light inside the plate,
@@ -2711,6 +2720,7 @@ void main(){
           // A card: a plate of its own (no sheet slot), lit when pointed at, locked when selected,
           // with a row's state tick (data-state, data-agent, data-tick).
           const on = onOf(it), t = el.dataset.tone, col = t ? tone(t) : I, dis = read(it).isOff, k = A * ent * (dis ? 0.4 : 1);
+          if (it.bare) stand(el.dataset.cut !== undefined && el.dataset.cut !== "" ? +el.dataset.cut || 0 : 6);
           h.put(4, cx, cy, R.w / 2, R.h / 2 - 0.5, on ? T.lock : col, (on ? 0.9 : 1) * k, it.hover, it.press, 0, sIdx, 0, 0, 8, el.dataset.primary !== undefined ? 0.1 : on ? 0.06 : 0.03, it.hover > 0.01 ? it.sweep : 1, it.flash * (dis ? 0 : 1), el.dataset.cut !== undefined && el.dataset.cut !== "" ? +el.dataset.cut || 0 : 6, clip); // 6 unless data-cut; 0 square (revision 2)
           if (on) h.put(3, cx, cy, R.w / 2, R.h / 2, T.lock, 0.55 * k, 0, 0, Math.min(10, R.h / 3), sIdx, 0, 0, 10, 0, 0, 0, 0, clip);
           const st = el.dataset.state;

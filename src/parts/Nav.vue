@@ -358,8 +358,8 @@ html.calm .nav :is(.play *, .hot, .arm) { animation: none !important; }
 #dk-page stop { stop-color: #e9efff; }
 html[data-theme=light] #dk-page stop { stop-color: #141922; }
 html[data-theme=light] .dl8 .wide { opacity: .6; }
-/* What Delta hears, over the dock while its button is held. */
-.talk { position: absolute; left: 14px; right: 14px; bottom: calc(112px + var(--safe-b)); z-index: 7; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; text-align: center; color: var(--strong); }
+/* What Delta hears, over the dock while its button is held: its foot stands on the foot of the page's own bar, which it covers. */
+.talk { position: absolute; left: 14px; right: 14px; bottom: calc(105px + var(--safe-b)); z-index: 7; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; text-align: center; color: var(--strong); }
 .talk .wv { display: flex; height: 26px; }
-.talkbox { position: absolute; left: 14px; right: 14px; bottom: calc(112px + var(--safe-b)); z-index: 7; }
+.talkbox { position: absolute; left: 14px; right: 14px; bottom: calc(105px + var(--safe-b)); z-index: 7; }
 </style>
