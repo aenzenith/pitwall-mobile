@@ -9,6 +9,7 @@ import { calm } from "../lib/comfort";
 import { deltaOn, held, mood, radio } from "../lib/delta";
 import { t } from "../lib/i18n";
 import { canManage, type Root } from "../lib/store";
+import { sliding } from "../lib/tabs";
 import { voiceOn } from "../lib/voice";
 
 const props = defineProps<{ on: string }>();
@@ -50,6 +51,8 @@ function place(jump = false): void {
   const width = nav.clientWidth;
   const mid = seat.offsetLeft + seat.offsetWidth / 2;
   line.value = `M0 22.5L22 .5H${mid - 27}L${mid - 14} -12.5H${mid + 14}L${mid + 27} .5H${width - 22}L${width} 22.5`;
+  // A swipe leads it itself.
+  if (sliding.value) return;
   const x = button.offsetLeft + button.offsetWidth / 2;
   if (x === at) return;
   const right = x > at;
@@ -72,7 +75,25 @@ function place(jump = false): void {
   };
   run = requestAnimationFrame(step);
 }
-watch(() => props.on, () => nextTick(() => place()));
+/** In a swipe the light goes with the finger, from the one page's button to the other's: its front
+ * edge leaves first and its back edge follows. */
+function lead(from: Root, to: Root, f: number): void {
+  const middle = (page: Root): number => {
+    const button = dock.value?.querySelector<HTMLElement>(`[data-root=${page}]`);
+    return button ? button.offsetLeft + button.offsetWidth / 2 : at;
+  };
+  const a = middle(from);
+  const b = middle(to);
+  cancelAnimationFrame(run);
+  shine(a - HALF + (b - a) * f ** 1.7, a + HALF + (b - a) * (1 - (1 - f) ** 1.7));
+  at = a + (b - a) * f;
+}
+watch(sliding, (now) => (now ? lead(now.from, now.to, now.f) : place()), { flush: "sync" });
+watch(() => props.on, (on) => {
+  // Come to by a swipe: the button moves as it does at a tap.
+  if (sliding.value) play(on as Root);
+  void nextTick(() => place());
+});
 let sized: ResizeObserver | null = null;
 onMounted(() => {
   place(true);
@@ -85,6 +106,10 @@ const plays = ref<Root | null>(null);
 const face = ref<DeltaMood | null>(null);
 let playing = 0;
 function tapped(to: Root): void {
+  play(to);
+  emit("go", to);
+}
+function play(to: Root): void {
   window.clearTimeout(playing);
   plays.value = null;
   if (!calm.value) {
@@ -99,7 +124,6 @@ function tapped(to: Root): void {
       face.value = null;
     }, 1000);
   }
-  emit("go", to);
 }
 
 /** The light that runs over Delta's rise: laps while Delta thinks, one at a tap; a lap under way

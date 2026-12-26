@@ -11,6 +11,7 @@ import { t } from "../lib/i18n";
 import { laneOf, lanes, nextLap, refills, servers, waiting } from "../lib/night";
 import { archAt, chosenAt, gateAt, landed, laneAt, lightAt, onFrame, stir } from "../lib/road";
 import { now, view } from "../lib/store";
+import { away, sliding } from "../lib/tabs";
 import type { SessionRow } from "../lib/types";
 
 const props = defineProps<{ /** How much of them shows, 1 to 0 as the page scrolls. */ shown: number; /** The foot of the page's head: no word stands over it. */ top: number }>();
@@ -143,11 +144,13 @@ onMounted(() => {
 });
 onBeforeUnmount(() => onFrame(null));
 watch([landed, () => props.top], () => stir(80));
-const off = computed(() => props.shown < 0.08);
+/** They go before the page they lie on does: a word beside no light of its own says nothing. */
+const seen = computed(() => props.shown * Math.max(0, 1 - away("home", sliding.value) * 2.4));
+const off = computed(() => seen.value < 0.08);
 </script>
 
 <template>
-  <div ref="host" class="rw" aria-hidden="true" :style="{ opacity: landed ? shown : 0, visibility: off ? 'hidden' : undefined }">
+  <div ref="host" class="rw" aria-hidden="true" :style="{ opacity: landed ? seen : 0, visibility: off ? 'hidden' : undefined }">
     <button v-for="word in words" :key="word.id" type="button" tabindex="-1" class="lb" :data-w="word.id" @click="word.press"><b>{{ word.name }}</b><span class="tm"><span v-for="(time, i) in word.times" :key="i" :class="`${time.tone}-t`">{{ time.text }}</span></span></button>
     <div v-for="arch in arches" :key="arch.key" class="gt" :class="`${arch.key}-t`" :data-w="`arch:${arch.key}`">{{ arch.text }}</div>
     <div v-if="lap" class="gt lap" data-w="gate">{{ lap }}</div>

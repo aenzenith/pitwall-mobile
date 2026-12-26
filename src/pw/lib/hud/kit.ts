@@ -1909,7 +1909,7 @@ void main(){
     return (s0 * (b1 * s4 - s3 * b2) - b0 * (s1 * s4 - s3 * s2) + s2 * (s1 * b2 - b1 * s2)) / det;
   }
   addEventListener("touchstart", (e) => {
-    const stopped = fling.on || snap.on, still0 = snap.on ? snap.box : null;
+    const ran = fling.on ? fling.box : snap.on ? snap.box : null, still0 = snap.on ? snap.box : null;
     flingStop();
     snapStop();
     // A second finger: a drag taken goes on with the first; one not taken yet is the system's (a pinch).
@@ -1922,11 +1922,23 @@ void main(){
     finger.target = tg;
     finger.pts.length = 0;
     finger.pts.push([e.timeStamp, p.clientX, p.clientY]);
-    finger.swallow = stopped;
+    // Only a touch on what it stopped is no tap: one on the dock meanwhile is.
+    finger.swallow = !!ran && ran.contains(tg);
     finger.held = still0;
     finger.off = tg && tg.nodeType === 1 && tg === document.activeElement && tg.matches("input, textarea, select, [contenteditable]:not([contenteditable=false])");
+    // Its later events go to the element it went down on alone, gone from the page or not (a row that
+    // was taken out under it): heard there too then, or the box would stand where the finger left it.
+    tg.addEventListener("touchmove", stray, { passive: false });
+    tg.addEventListener("touchend", stray, { passive: false });
+    tg.addEventListener("touchcancel", stray, { passive: false });
   }, { passive: true });
-  addEventListener("touchmove", (e) => {
+  function stray(e) {
+    const ended = e.type !== "touchmove";
+    if (ended && !e.touches.length) for (const kind of ["touchmove", "touchend", "touchcancel"]) this.removeEventListener(kind, stray);
+    if (this.isConnected) return;
+    if (ended) fingerUp(e, e.type === "touchend"); else fingerMove(e);
+  }
+  function fingerMove(e) {
     if (finger.id === -1 || finger.off) return;
     let p = null;
     for (const q of e.changedTouches) if (q.identifier === finger.id) { p = q; break; }
@@ -1957,7 +1969,8 @@ void main(){
     finger.x = p.clientX; finger.y = p.clientY;
     if (finger.axis === 1) dx = 0; else if (finger.axis === 2) dy = 0;
     if (finger.box.isConnected && (dx || dy)) shift(finger.box, finger.at, dx, dy);
-  }, { passive: false });
+  }
+  addEventListener("touchmove", fingerMove, { passive: false });
   function fingerUp(e, lifted) {
     if (finger.id === -1) return;
     let mine = false;

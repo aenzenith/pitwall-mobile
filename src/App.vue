@@ -4,12 +4,10 @@ import { KIT } from "@pw/lib/hud/kit";
 import DeltaTalk from "./parts/DeltaTalk.vue";
 import Nav from "./parts/Nav.vue";
 import Toasts from "./parts/Toasts.vue";
-import Home from "./views/Home.vue";
-import Projects from "./views/Projects.vue";
+import Tabs from "./parts/Tabs.vue";
 import Project from "./views/Project.vue";
 import Output from "./views/Output.vue";
 import Wait from "./views/Wait.vue";
-import Board from "./views/Board.vue";
 import Card from "./views/Card.vue";
 import Laps from "./views/Laps.vue";
 import Lap from "./views/Lap.vue";
@@ -17,18 +15,17 @@ import Fuel from "./views/Fuel.vue";
 import Checkpoint from "./views/Checkpoint.vue";
 import Today from "./views/Today.vue";
 import Settings from "./views/Settings.vue";
-import Delta from "./views/Delta.vue";
 import Canvas from "./views/Canvas.vue";
 import Canvases from "./views/Canvases.vue";
 import Onboard from "./views/Onboard.vue";
 import States from "./views/States.vue";
-import TerminalList from "./views/TerminalList.vue";
 import UpdateSheet from "./parts/UpdateSheet.vue";
 import { boot, current, goRoot, link, onboarding, ready, root } from "./lib/store";
 import { followDelta } from "./lib/delta";
 import { followRoad } from "./lib/night";
 import { followWords } from "./lib/push";
 import { behind, look } from "./lib/road";
+import { sliding } from "./lib/tabs";
 import { followUpdates, sheetUp } from "./lib/update";
 
 // A tab's page carries the terminal, half of the app's code: it is read right after the first screen,
@@ -65,11 +62,8 @@ window.addEventListener("resize", () => {
 const page = computed(() => {
   const route = current.value;
   const p = route?.params ?? {};
-  if (!route) {
-    const roots = { home: [Home, {}], projects: [Projects, {}], terminal: [TerminalList, {}], board: [Board, {}], delta: [Delta, {}] } as const;
-    const [component, props] = roots[root.value];
-    return { component, props, key: root.value };
-  }
+  // The dock's own pages lie side by side (parts/Tabs.vue).
+  if (!route) return { component: Tabs, props: { fixed: keyboard.value }, key: root.value, tabs: true };
   switch (route.name) {
     case "project": return { component: Project, props: { keyName: p.key }, key: `project:${p.key}` };
     case "output": return { component: Output, props: { keyName: p.key }, key: `output:${p.key}` };
@@ -84,7 +78,7 @@ const page = computed(() => {
     case "today": return { component: Today, props: {}, key: "today" };
     case "settings": return { component: Settings, props: {}, key: "settings" };
     case "tab": return { component: TabView, props: { id: p.id }, key: `tab:${p.id}` };
-    default: return { component: Home, props: {}, key: "home" };
+    default: return { component: Tabs, props: { fixed: keyboard.value }, key: root.value, tabs: true };
   }
 });
 const navOn = computed(() => (current.value?.name === "project" ? "projects" : HOMES.includes(current.value?.name ?? "") ? "home" : root.value));
@@ -96,11 +90,13 @@ const shows = computed(() => (!ready.value ? "" : !paired.value ? "onboard" : up
 watch(
   shows,
   (key) => {
+    // A swipe brings its page itself: it came in with the finger, and the road follows that.
+    if (sliding.value && page.value.tabs) return;
     if (key.startsWith("state:") || key === "onboard") look({ horizon: 0.3, near: 1.2, wide: 4.9, light: 0.4, side: 0 });
     else if (key !== "home" && !key.startsWith("project:")) behind();
     if (key.startsWith("tab:")) return;
     void nextTick(() => {
-      const el = host.value?.querySelector(".page");
+      const el = host.value?.querySelector(".page:not([inert])");
       if (el) KIT.enter(el, 0);
     });
   },
@@ -115,7 +111,8 @@ watch(
     <main v-else-if="!paired && link.status !== 'revoked'" class="page"><Onboard /></main>
     <main v-else-if="!up" class="page"><States :status="link.status" /></main>
     <template v-else>
-      <main :key="page.key" class="page" :class="`v-${page.key.split(':')[0]}`"><component :is="page.component" v-bind="page.props" /></main>
+      <Tabs v-if="page.tabs" v-bind="page.props" />
+      <main v-else :key="page.key" class="page" :class="`v-${page.key.split(':')[0]}`"><component :is="page.component" v-bind="page.props" /></main>
       <DeltaTalk />
       <Nav v-if="nav" :on="navOn" @go="goRoot" />
     </template>

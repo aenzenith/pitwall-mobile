@@ -16,6 +16,23 @@ const isShot = (each) => /^data:image\/jpeg;base64,/.test(each) && each.length <
 // Out of sight behind the picker and locked, as Android does it; then back, unlocked.
 const AWAY = `(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); const M = __MOCK__; M.scn.status = 'locked'; M.emit('link://state', { paired: true, mac: 'MacBook Pro', device: 'dev1', status: 'locked', via: null, hello: null }); })()`;
 const BACK = `(() => { delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); })()`;
+async function finger(p, x, y, dx, dy, hold = 0) {
+  if (!p.cdp) (p.cdp = await p.context().newCDPSession(p)), await p.cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  const touch = (type, at) => p.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+  await touch('touchStart', [x, y]);
+  // Sent at a finger's pace, not each after the page answered the last: a flick would else have stopped.
+  const sent = [];
+  for (let i = 1; i <= 10; i++) await p.waitForTimeout(12), sent.push(touch('touchMove', [x + (dx * i) / 10, y + (dy * i) / 10]));
+  if (hold) await p.waitForTimeout(hold);
+  sent.push(touch('touchEnd'));
+  await Promise.all(sent);
+}
+// Nothing waits on the user: the Overview has no deck.
+const CALM = "(() => { const M = __MOCK__; M.emitMac('view', (M.view = { ...M.view, seq: 2, waits: [], runs: [], canvases: [] })); })()";
+// The page that stands on the screen, and nothing else there beside it.
+const STANDS = (root) => `(() => { const all = [...document.querySelectorAll('.tabs > .page')].filter((e) => e.children.length); const box = all[0].getBoundingClientRect(); return all.length === 1 && all[0].classList.contains('v-${root}') && !all[0].inert && Math.abs(box.left) < 1 && document.querySelector('.nav button.on').dataset.root === '${root}'; })()`;
+// Waits until it does, two seconds at most: the box comes to rest a moment after the finger.
+const TILL = (root, more = 'true') => `new Promise((ok, no) => { const from = Date.now(); const look = () => (${STANDS(root)} && ${more} ? ok(true) : Date.now() - from > 2000 ? no(new Error('not at ${root}')) : setTimeout(look, 50)); look(); })`;
 const T = [
   { n: 'canvas: decided and sent, the page left', a: [['click', '.deck >> text="Fatura listesi düzeni"'], ['click', 'text="Karar ver"'], ['click', 'text="Önerilenleri seç"'], ['click', 'text="Y2 · Kartlar"'], ['click', 'text="Claude\'a gönder"']], want: (l) => l.find((x) => x.verb === 'canvas.send' && x.signed && x.args.id === 'c1' && x.args.decision.picks.duzen === 'y2' && x.args.decision.picks.satir === 25) && l.find((x) => x.verb === 'canvas.close'), text: 'Yanıtın gitti', probe: '!document.querySelector(".cvpage") && !__CV__.box && !document.querySelector(".cvsheet")' },
   { n: 'canvas: a board pressed on the page picks and sends nothing', a: [['click', '.deck >> text="Fatura listesi düzeni"'], ['eval', 'new Promise((r) => setTimeout(r, 300))'], ['eval', '__CV__.say({ t: "pick", q: "duzen", o: "y2" }), __CV__.say({ t: "pick", q: "duzen", o: "yok" }), __CV__.say({ t: "pick", q: "__proto__", o: "y1" }), 0']], want: (l) => !l.find((x) => x.verb === 'canvas.send'), text: '1 / 5 · Düzen: Y2 · Kartlar' },
@@ -254,6 +271,22 @@ const T = [
   { n: 'dock: what was said goes though another page came up', a: [['eval', "__MOCK__.H[\"voice.end\"] = () => new Promise((r) => setTimeout(() => r({ text: \"sesle yazılan metin\" }), 1200))"], ['hold', '[data-root=delta]', 1500], ['click', '[aria-label="Ayarlar"]'], ['eval', 'new Promise((r) => setTimeout(r, 1300))']], want: (l) => l.find((x) => x.verb === 'delta.send' && x.args.text === 'sesle yazılan metin') },
   { n: 'dock: it stays beside another app', a: [['size', 412, 560]], want: () => true, probe: '!!document.querySelector(".nav")' },
   { n: 'tabs: words that went are not there on the way back', a: [['eval', "(() => { const was = __MOCK__.H[\"chat.send\"]; __MOCK__.H[\"chat.send\"] = (a) => new Promise((r) => setTimeout(() => r(was(a)), 1200)); })()"], ['click', '[data-root=terminal]'], ['click', 'text="Fatura listesi"'], ['click', 'text="Yazmayı aç"'], ['fill', 'textarea', 'gitti'], ['click', 'text="Gönder"'], ['eval', 'history.back()'], ['eval', 'new Promise((r) => setTimeout(r, 1300))'], ['click', 'text="Fatura listesi"']], want: (l) => l.filter((x) => x.verb === 'chat.send').length === 1, probe: '![...document.querySelectorAll("textarea,input")].some((x) => x.value === "gitti")' },
+  { n: 'swipe: a calm Overview goes to Projects', a: [['eval', CALM], ['swipe', [300, 700], [-200, 6]]], want: () => true, probe: TILL('projects') },
+  { n: 'swipe: a slow drag past the middle goes on, one short of it comes back', a: [['eval', CALM], ['swipe', [330, 700], [-120, 0], 200], ['eval', TILL('home')], ['swipe', [380, 700], [-260, 0], 200]], want: () => true, probe: TILL('projects') },
+  { n: 'swipe: the Overview is the first page', a: [['eval', CALM], ['swipe', [100, 700], [220, 0]]], want: () => true, probe: TILL('home') },
+  { n: 'swipe: one that begins on a card moves the deck alone', a: [['swipe', '.deck .wc .wh', [-200, 0]]], want: () => true, probe: TILL('home', "document.querySelector('.deck').scrollLeft > 100") },
+  { n: 'swipe: one off the cards goes to Projects', a: [['swipe', [300, 260], [-200, 0]]], want: () => true, probe: TILL('projects') },
+  { n: 'swipe: one over the instruments goes to Projects', a: [['eval', 'document.querySelector(".scrolls").scrollTop = 500'], ['swipe', '.inst .it', [-150, 0]]], want: () => true, probe: TILL('projects') },
+  { n: 'swipe: the last card hands it on', a: [['eval', '(() => { const d = document.querySelector(".deck"); d.scrollLeft = d.scrollWidth; })()'], ['swipe', '.deck .wc:last-child .wh', [-200, 0]]], want: () => true, probe: TILL('projects') },
+  { n: 'swipe: the pages in turn, Delta passed by, and back', a: [['click', '[data-root=projects]'], ['swipe', [300, 500], [-200, 0]], ['eval', TILL('board')], ['swipe', [100, 120], [200, 0]], ['eval', TILL('projects')], ['swipe', [100, 500], [200, 0]]], want: () => true, probe: TILL('home') },
+  { n: 'swipe: from Delta to the pages beside it', a: [['click', '[data-root=delta]'], ['swipe', [300, 300], [-200, 0]], ['eval', TILL('board')], ['click', '[data-root=delta]'], ['swipe', [100, 300], [200, 0]]], want: () => true, probe: TILL('projects') },
+  { n: 'swipe: the board gives its columns first, then the page beside it', a: [['click', '[data-root=board]'], ['swipe', [300, 400], [-200, 0]], ['eval', TILL('board', "document.querySelector('.cols').scrollLeft > 300")], ['swipe', [300, 400], [-200, 0]], ['swipe', [300, 400], [-200, 0]], ['eval', TILL('board')], ['swipe', [300, 400], [-200, 0]]], want: () => true, probe: TILL('terminal') },
+  { n: 'swipe: up and down stays on the page', a: [['swipe', [300, 700], [-30, -300]]], want: () => true, probe: TILL('home', "document.querySelector('.scrolls').scrollTop > 60") },
+  { n: 'swipe: a tap on the dock right after one counts', a: [['eval', CALM], ['swipe', [300, 700], [-200, 0]], ['eval', '0'], ['click', '[data-root=board]'], ['swipe', [300, 120], [200, 0]], ['click', '[data-root=terminal]']], want: () => true, probe: TILL('terminal') },
+  { n: 'swipe: it presses nothing it began on', a: [['click', '[data-root=projects]'], ['swipe', 'text="kuzey-api"', [-200, 0]]], want: () => true, probe: TILL('board') },
+  { n: 'swipe: what it began on may go meanwhile', a: [['eval', '(() => { const d = document.querySelector(".deck"); d.scrollLeft = d.scrollWidth; })()'], ['eval', `document.querySelector('.tabs').addEventListener('scroll', () => ${CALM}, { once: true })`], ['swipe', [372, 577], [-340, 0], 300]], want: () => true, probe: TILL('projects', '!document.querySelector(".deck")') },
+  { n: 'swipe: a page opened in the middle of one stands alone', a: [['eval', CALM], ['eval', `document.querySelector('.tabs').addEventListener('scroll', () => setTimeout(() => document.querySelector('[aria-label="Ayarlar"]').click(), 60), { once: true })`], ['swipe', [330, 700], [-200, 0]], ['eval', 'new Promise((r) => setTimeout(r, 500))'], ['eval', 'if (!document.querySelector(".page.v-settings") || document.querySelector(".tabs")) throw 1'], ['eval', 'history.back()']], want: () => true, probe: `[${STANDS('home')}, ${STANDS('projects')}].includes(true)` },
+  { n: 'swipe: without the kit the system swipes', nogl: true, a: [['eval', CALM], ['system', [300, 700], [-250, 0]]], want: () => true, probe: TILL('projects') },
 ];
 (async () => {
   const b = await pw.chromium.launch({
@@ -296,6 +329,15 @@ const T = [
           await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(80);
           await p.mouse.move(x + v[0] / 2, y + v[1] / 2); await p.mouse.move(x + v[0], y + v[1]);
           await p.waitForTimeout(900); await p.mouse.up();
+        } else if (k === 'swipe') {
+          // A real finger (touch events) from the middle of a place, or from a point, by so much; `away`:
+          // held there that long before it lifts, else it flicks.
+          const at = Array.isArray(a) ? { x: a[0], y: a[1], width: 0, height: 0 } : await p.locator(a).first().boundingBox();
+          await finger(p, at.x + at.width / 2, at.y + at.height / 2, v[0], v[1], away);
+        } else if (k === 'system') {
+          // The browser's own scrolling by a finger, where the kit draws nothing.
+          const cdp = await p.context().newCDPSession(p);
+          await cdp.send('Input.synthesizeScrollGesture', { x: a[0], y: a[1], xDistance: v[0], yDistance: v[1], gestureSourceType: 'touch', speed: 900 });
         } else if (k === 'twice') {
           const at = await p.locator(a).first().boundingBox();
           await p.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
@@ -327,7 +369,7 @@ const T = [
     if (t.text && !body.includes(t.text)) ok = false, fail += ' text:' + t.text;
     if (t.notbody && body.includes(t.notbody)) ok = false, fail += ' notbody:' + t.notbody;
     if (t.body && !body.includes(t.body)) ok = false, fail += ' body:' + t.body;
-    if (t.probe && !(await p.evaluate(t.probe))) ok = false, fail += ' probe:' + JSON.stringify(await p.evaluate(() => [history.state, String(window.__BACK__)]));
+    if (t.probe && !(await p.evaluate(t.probe).catch(() => false))) ok = false, fail += ' probe:' + JSON.stringify(await p.evaluate(() => [history.state, String(window.__BACK__)]));
     if (t.inv && body.includes('Bir kez izin ver')) {
       const rows = (await p.evaluate(() => window.__PERMROWS__)) || [];
       const end = rows.findIndex((row) => /^\s*([❯›>]\s*)?1\.\s+\S/.test(row));

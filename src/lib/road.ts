@@ -123,6 +123,14 @@ function follow(): void {
     want.side = (a + (mid(toward.to) - a) * toward.at) * toward.pull;
   }
 }
+/** How far the Overview is off the screen in a swipe between the dock's pages: the camera is that much
+ * on its way to the ground's own place, under the finger. */
+let off = 0;
+export function aside(share: number): void {
+  if (share === off) return;
+  off = share;
+  stir(200);
+}
 /** Under a page the road is only the ground. */
 export const behind = (): void => look(BEHIND);
 /** Which card the deck shows, between two while it is swiped: that one's light stands tall. */
@@ -445,6 +453,7 @@ function frame(stamp: number): void {
   const dt = Math.min(0.05, real);
   const snap = !mayMove();
   const ease = snap ? 1 : 1 - Math.exp(-dt * 4.4);
+  const led = snap ? 1 : 1 - Math.exp(-dt * 16);
 
   calm = snap ? 1 : clamp(calm + (moves ? -real : real) / 0.9);
   const going = 1 - calm * calm * (3 - 2 * calm);
@@ -463,11 +472,12 @@ function frame(stamp: number): void {
   follow();
   let turning = changed;
   for (const key of Object.keys(want) as (keyof View)[]) {
-    const way = want[key] - cam[key];
+    const to = want[key] + (BEHIND[key] - want[key]) * off;
+    const way = to - cam[key];
     if (Math.abs(way) > 0.0005) {
-      cam[key] += way * ease;
+      cam[key] += way * (off ? led : ease);
       turning = true;
-    } else cam[key] = want[key];
+    } else cam[key] = to;
   }
   for (const key of ["x", "y"] as const) {
     const way = (snap || !shown ? 0 : lean[`t${key}`]) - lean[key];
